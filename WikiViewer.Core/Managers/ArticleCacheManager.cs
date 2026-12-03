@@ -148,12 +148,17 @@ namespace WikiViewer.Core.Managers
                     var json = await StorageProvider.ReadTextAsync(pairedPath);
                     var content = await Task.Run(() => JsonConvert.DeserializeObject<ArticleContent>(json));
                     if (storedName != name && content?.Title != null && !CacheKeyService.EquivalentTitle(content.Title, pageTitle)) return null;
-                    if (content?.HtmlContent != null) { Remember(name, content); return content; }
+                    if (content?.HtmlContent != null)
+                    {
+                        content.HtmlContent = ArticleContentResponse.NormalizeHtmlContent(content.HtmlContent);
+                        Remember(name, content); return content;
+                    }
                 }
                 catch (Exception) { }
             }
             // Old caches remain readable, without inventing source/revision information.
-            string html = await GetCachedArticleHtmlAsync(pageTitle, wikiId);
+            string html = ArticleContentResponse.NormalizeHtmlContent(
+                await GetCachedArticleHtmlAsync(pageTitle, wikiId));
             if (html == null) return null;
             var metadata = await GetCacheMetadataAsync(pageTitle, wikiId);
             if (metadata?.Title != null && !CacheKeyService.EquivalentTitle(metadata.Title, pageTitle)) return null;

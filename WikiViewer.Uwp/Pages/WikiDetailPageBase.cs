@@ -231,69 +231,69 @@ namespace WikiViewer.Uwp.Pages
             LoadingOverlayControl.Visibility = Visibility.Visible;
             DetectionStatusTextBlockControl.Visibility = Visibility.Collapsed;
 
-            var selectedMethod = (ConnectionMethod)ConnectionMethodComboBoxControl.SelectedValue;
-
-            if (selectedMethod == ConnectionMethod.Auto)
+            try
             {
-                LoadingTextControl.Text = "Detecting best connection method and paths...";
-                var testResult = await ConnectionTesterService.FindWorkingMethodAndPathsAsync(
-                    urlToDetect,
-                    App.ApiWorkerFactory
-                );
+                var selectedMethod = (ConnectionMethod)ConnectionMethodComboBoxControl.SelectedValue;
 
-                if (testResult.IsSuccess)
+                if (selectedMethod == ConnectionMethod.Auto)
                 {
-                    ScriptPathTextBoxControl.Text = testResult.Paths.ScriptPath;
-                    ArticlePathTextBoxControl.Text = testResult.Paths.ArticlePath;
-                    DetectionStatusTextBlockControl.Text =
-                        $"Success! Found a working connection using '{testResult.Method}'.";
-                    DetectionStatusTextBlockControl.Foreground = new SolidColorBrush(
-                        Windows.UI.Colors.Green
+                    LoadingTextControl.Text = "Detecting best connection method and paths...";
+                    var testResult = await ConnectionTesterService.FindWorkingMethodAndPathsAsync(
+                        urlToDetect,
+                        App.ApiWorkerFactory
                     );
 
-                    await Dispatcher.RunAsync(
-                        Windows.UI.Core.CoreDispatcherPriority.Normal,
-                        () =>
-                        {
-                            ConnectionMethodComboBoxControl.SelectedValue = testResult.Method;
+                    if (testResult.IsSuccess)
+                    {
+                        ScriptPathTextBoxControl.Text = testResult.Paths.ScriptPath;
+                        ArticlePathTextBoxControl.Text = testResult.Paths.ArticlePath;
+                        DetectionStatusTextBlockControl.Text =
+                            $"Success! Found a working connection using '{testResult.Method}'.";
+                        DetectionStatusTextBlockControl.Foreground = new SolidColorBrush(
+                            Windows.UI.Colors.Green
+                        );
 
-                            var methodMatch = ConnectionMethodComboBoxControl
-                                .Items.OfType<ComboBoxItem>()
-                                .FirstOrDefault(i => Equals(i.Tag, testResult.Method));
-
-                            if (methodMatch != null)
+                        await Dispatcher.RunAsync(
+                            Windows.UI.Core.CoreDispatcherPriority.Normal,
+                            () =>
                             {
-                                ConnectionMethodComboBoxControl.SelectedItem = methodMatch;
+                                ConnectionMethodComboBoxControl.SelectedValue = testResult.Method;
+
+                                var methodMatch = ConnectionMethodComboBoxControl
+                                    .Items.OfType<ComboBoxItem>()
+                                    .FirstOrDefault(i => Equals(i.Tag, testResult.Method));
+
+                                if (methodMatch != null)
+                                {
+                                    ConnectionMethodComboBoxControl.SelectedItem = methodMatch;
+                                }
                             }
-                        }
-                    );
+                        );
+                    }
+                    else
+                    {
+                        DetectionStatusTextBlockControl.Text = testResult.ErrorMessage ??
+                            "Auto-detection failed. No working connection method found. The site may be offline or incompatible.";
+                        DetectionStatusTextBlockControl.Foreground = new SolidColorBrush(
+                            Windows.UI.Colors.Red
+                        );
+                    }
                 }
                 else
                 {
-                    DetectionStatusTextBlockControl.Text =
-                        "Auto-detection failed. No working connection method found. The site may be offline or incompatible.";
-                    DetectionStatusTextBlockControl.Foreground = new SolidColorBrush(
-                        Windows.UI.Colors.Red
-                    );
-                }
-            }
-            else
-            {
-                LoadingTextControl.Text = $"Testing with '{selectedMethod}' method...";
-                var tempWiki = new WikiInstance
-                {
-                    BaseUrl = urlToDetect,
-                    PreferredConnectionMethod = selectedMethod,
-                };
-                using (var worker = App.ApiWorkerFactory.CreateApiWorker(tempWiki))
-                {
-                    try
+                    LoadingTextControl.Text = $"Testing with '{selectedMethod}' method...";
+                    var tempWiki = new WikiInstance
                     {
-                        await worker.InitializeAsync(urlToDetect);
-                        var paths = await WikiPathDetectorService.DetectPathsAsync(
-                            urlToDetect,
-                            worker
-                        );
+                        BaseUrl = urlToDetect,
+                        PreferredConnectionMethod = selectedMethod,
+                    };
+                    using (var worker = App.ApiWorkerFactory.CreateApiWorker(tempWiki))
+                    {
+                        var paths = await NetworkOperationTimeout.RunAsync(async () =>
+                        {
+                            await worker.InitializeAsync(urlToDetect);
+                            return await WikiPathDetectorService.DetectPathsAsync(urlToDetect, worker);
+                        }, TimeSpan.FromSeconds(30), "Wiki path detection timed out.");
                         if (paths.WasDetectedSuccessfully)
                         {
                             ScriptPathTextBoxControl.Text = paths.ScriptPath;
@@ -313,19 +313,18 @@ namespace WikiViewer.Uwp.Pages
                             );
                         }
                     }
-                    catch (Exception ex)
-                    {
-                        DetectionStatusTextBlockControl.Text =
-                            $"Failed to connect using '{selectedMethod}': {ex.Message}";
-                        DetectionStatusTextBlockControl.Foreground = new SolidColorBrush(
-                            Windows.UI.Colors.Red
-                        );
-                    }
                 }
             }
-
-            DetectionStatusTextBlockControl.Visibility = Visibility.Visible;
-            LoadingOverlayControl.Visibility = Visibility.Collapsed;
+            catch (Exception ex)
+            {
+                DetectionStatusTextBlockControl.Text = "Connection detection failed: " + ex.Message;
+                DetectionStatusTextBlockControl.Foreground = new SolidColorBrush(Windows.UI.Colors.Red);
+            }
+            finally
+            {
+                DetectionStatusTextBlockControl.Visibility = Visibility.Visible;
+                LoadingOverlayControl.Visibility = Visibility.Collapsed;
+            }
         }
 
         protected async void SetIconButton_Click(object sender, RoutedEventArgs e)

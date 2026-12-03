@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Threading.Tasks;
 using WikiViewer.Core.Interfaces;
 using WikiViewer.Core.Models;
+using WikiViewer.Core.Services;
 using System.Linq;
 using System.Threading;
 
@@ -73,7 +74,16 @@ namespace WikiViewer.Uwp.Services
             Debug.WriteLine($"[UwpHttpClientApiWorker] Attempting to GET URL: {url}");
             try
             {
-                return await _client.GetStringAsync(new Uri(url)).AsTask(_lifetime.Token);
+                using (var response = await _client.GetAsync(new Uri(url)).AsTask(_lifetime.Token))
+                {
+                    string responseText = response.Content == null
+                        ? ""
+                        : await response.Content.ReadAsStringAsync().AsTask(_lifetime.Token);
+                    if (WikiPathDetectorService.IsIpBlockedResponse(responseText))
+                        throw new WikiAccessBlockedException(WikiPathDetectorService.IpBlockedMessage);
+                    response.EnsureSuccessStatusCode();
+                    return responseText;
+                }
             }
             catch (Exception ex)
             {

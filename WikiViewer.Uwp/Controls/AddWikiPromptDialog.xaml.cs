@@ -68,15 +68,15 @@ namespace WikiViewer.Uwp.Controls
             }
             else
             {
-                ShowNonWikiResult();
+                ShowNonWikiResult(testResult.ErrorMessage);
             }
         }
 
-        private void ShowNonWikiResult()
+        private void ShowNonWikiResult(string message = null)
         {
             LoadingPanel.Visibility = Visibility.Collapsed;
             ResultPanel.Visibility = Visibility.Visible;
-            ResultMessage.Text =
+            ResultMessage.Text = message ??
                 "This link does not appear to be a compatible MediaWiki site. You can open it in your browser.";
 
             this.PrimaryButtonText = "";

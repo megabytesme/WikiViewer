@@ -9,15 +9,28 @@ using Newtonsoft.Json.Linq;
 
 namespace WikiViewer.Core.Services
 {
+    public sealed class WikiAccessBlockedException : InvalidOperationException
+    {
+        public WikiAccessBlockedException(string message) : base(message) { }
+    }
+
     public class WikiPaths
     {
         public string ScriptPath { get; set; }
         public string ArticlePath { get; set; }
+        public bool ApiValidated { get; set; }
         public bool WasDetectedSuccessfully => ScriptPath != null && ArticlePath != null;
     }
 
     public static class WikiPathDetectorService
     {
+        public const string IpBlockedMessage = "This wiki is blocking requests from your current IP address. Try a different network or use a configured resolver with an allowed IP.";
+
+        public static bool IsIpBlockedResponse(string responseText)
+            => !string.IsNullOrEmpty(responseText) &&
+                (responseText.IndexOf("Requests from your IP have been blocked", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                 responseText.IndexOf("Scripted requests from your IP have been blocked", StringComparison.OrdinalIgnoreCase) >= 0);
+
         public static async Task<WikiPaths> DetectPathsAsync(string baseUrl, IApiWorker worker)
         {
             if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var baseUri))
@@ -39,8 +52,9 @@ namespace WikiViewer.Core.Services
                         string apiScriptPath = (string)general?["scriptpath"], apiArticlePath = (string)general?["articlepath"];
                         if (apiScriptPath == null || apiArticlePath == null || !apiArticlePath.EndsWith("$1", StringComparison.Ordinal) ||
                             apiArticlePath.IndexOf('?') >= 0 || !apiArticlePath.StartsWith("/", StringComparison.Ordinal)) continue;
-                        return new WikiPaths { ScriptPath = apiScriptPath.Trim('/'), ArticlePath = apiArticlePath.Substring(0, apiArticlePath.Length - 2).Trim('/') };
+                        return new WikiPaths { ScriptPath = apiScriptPath.Trim('/'), ArticlePath = apiArticlePath.Substring(0, apiArticlePath.Length - 2).Trim('/'), ApiValidated = true };
                     }
+                    catch (WikiAccessBlockedException) { throw; }
                     catch (Exception) { /* Keep bounded HTML discovery for other MediaWiki installations. */ }
                 }
                 string mainPageHtml = await worker.GetRawHtmlFromUrlAsync(baseUrl);
@@ -60,6 +74,9 @@ namespace WikiViewer.Core.Services
                     );
                 }
 
+                if (IsIpBlockedResponse(mainPageHtml))
+                    throw new WikiAccessBlockedException(IpBlockedMessage);
+
                 var doc = new HtmlDocument();
                 doc.LoadHtml(mainPageHtml);
 
@@ -69,6 +86,10 @@ namespace WikiViewer.Core.Services
                 return new WikiPaths { ScriptPath = scriptPath, ArticlePath = articlePath };
             }
             catch (NeedsUserVerificationException)
+            {
+                throw;
+            }
+            catch (WikiAccessBlockedException)
             {
                 throw;
             }

@@ -121,7 +121,7 @@
 
         <!-- Loading Overlay -->
         <Grid x:Name="LoadingOverlay"
-              Background="{ThemeResource ApplicationPageBackgroundThemeBrush}"
+              appearance:AppearanceSurface.ResourceKey="PageTitleBarAcrylicBrush"
               Visibility="Collapsed">
             <layout:SpacedPanel HorizontalAlignment="Center"
                         VerticalAlignment="Center"

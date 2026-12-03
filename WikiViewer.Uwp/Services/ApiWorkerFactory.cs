@@ -55,6 +55,8 @@ namespace WikiViewer.Uwp.Services
                 else
                 {
                     Debug.WriteLine($"[ApiWorkerFactory] Auto-detection failed. Falling back to WebView2.");
+                    if (testResult.IsIpBlocked)
+                        throw new WikiAccessBlockedException(testResult.ErrorMessage);
                     wiki.ResolvedConnectionMethod = ConnectionMethod.WebView;
                 }
             }
