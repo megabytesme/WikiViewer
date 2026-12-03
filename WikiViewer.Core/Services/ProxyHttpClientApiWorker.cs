@@ -15,7 +15,8 @@ namespace WikiViewer.Core.Services
 {
     public class ProxyHttpClientApiWorker : IApiWorker, IDisposable
     {
-        private static readonly HttpClient _sharedGatekeeperClient = CreateClient();
+        private static readonly HttpClient _sharedGatekeeperClient = CreateClient(true);
+        private static readonly HttpClient _sharedInsecureGatekeeperClient = CreateClient(false);
 
         private readonly HttpClient _gatekeeperClient;
 
@@ -24,9 +25,12 @@ namespace WikiViewer.Core.Services
         public bool IsInitialized { get; private set; }
         public WikiInstance WikiContext { get; set; }
 
-        private static HttpClient CreateClient()
+        private static HttpClient CreateClient(bool verifyHttps)
         {
-            var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(100) };
+            var handler = new HttpClientHandler { AllowAutoRedirect = false };
+            if (!verifyHttps)
+                handler.ServerCertificateCustomValidationCallback = (message, cert, chain, errors) => true;
+            var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(100) };
             client.DefaultRequestHeaders.UserAgent.ParseAdd("WikiViewer (https://github.com/megabytesme/WikiViewer)");
             return client;
         }
@@ -36,14 +40,15 @@ namespace WikiViewer.Core.Services
 
         public ProxyHttpClientApiWorker(bool useDedicatedClient)
         {
+            bool verifyHttps = ResolverConfigurationService.Current?.Load()?.VerifyHttps ?? true;
             if (useDedicatedClient)
             {
-                _gatekeeperClient = CreateClient();
+                _gatekeeperClient = CreateClient(verifyHttps);
                 _isSharedClient = false;
             }
             else
             {
-                _gatekeeperClient = _sharedGatekeeperClient;
+                _gatekeeperClient = verifyHttps ? _sharedGatekeeperClient : _sharedInsecureGatekeeperClient;
                 _isSharedClient = true;
             }
         }

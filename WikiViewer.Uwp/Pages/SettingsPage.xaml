@@ -73,6 +73,7 @@
                         <TextBox x:Name="ResolverUrl" Header="Resolver URL" PlaceholderText="https://your-resolver.example"/>
                         <TextBox x:Name="ResolverUsername" Header="Resolver username"/>
                         <PasswordBox x:Name="ResolverPassword" Header="Resolver password" PasswordRevealMode="Hidden"/>
+                        <ToggleSwitch x:Name="ResolverVerifyHttpsToggle" Header="Require HTTPS and verify certificates" IsOn="True"/>
                         <TextBlock Text="Proxy sends wiki requests through your chosen resolver. The password is saved in Windows Credential Locker." TextWrapping="Wrap" Opacity="0.7"/>
                         <layout:SpacedPanel Orientation="Horizontal" Spacing="12">
                             <Button x:Name="SaveResolverButton" Content="Save resolver" Click="SaveResolverButton_Click"/>

@@ -40,6 +40,7 @@ namespace WikiViewer.Uwp.Pages
         private bool _isLoaded;
         private bool _appearanceReady;
         private ComboBox AppearanceComboBox => (ComboBox)FindName("AppAppearanceComboBox");
+        private ToggleSwitch ResolverVerifyHttpsToggle => (ToggleSwitch)FindName("ResolverVerifyHttpsToggle");
 
         protected void NativeArticleTheme_Toggled(object sender, RoutedEventArgs e)
         {
@@ -144,6 +145,8 @@ namespace WikiViewer.Uwp.Pages
             ResolverUrlControl.Text = configuration?.Endpoint.AbsoluteUri ?? "";
             ResolverUsernameControl.Text = configuration?.Username ?? "";
             ResolverPasswordControl.Password = "";
+            if (ResolverVerifyHttpsToggle != null)
+                ResolverVerifyHttpsToggle.IsOn = configuration?.VerifyHttps ?? true;
             ResolverStatusControl.Text = configuration != null ? "Resolver configured. Proxy is available across the app. Leave the password blank to keep it." : "Configure a resolver to enable Proxy. Credentials are stored in Windows Credential Locker.";
         }
 
@@ -163,7 +166,8 @@ namespace WikiViewer.Uwp.Pages
         {
             try
             {
-                ResolverConfigurationService.Current.Save(ResolverUrlControl.Text, ResolverUsernameControl.Text, ResolverPasswordControl.Password);
+                bool verifyHttps = ResolverVerifyHttpsToggle?.IsOn ?? true;
+                ResolverConfigurationService.Current.Save(ResolverUrlControl.Text, ResolverUsernameControl.Text, ResolverPasswordControl.Password, verifyHttps);
                 LoadResolverControls(); RefreshProxyChoice();
             }
             catch (ArgumentException ex) { ResolverStatusControl.Text = ex.Message; }

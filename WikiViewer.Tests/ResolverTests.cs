@@ -29,6 +29,13 @@ public class ResolverTests
     public void RejectsInsecureOrCredentialBearingUrls(string input)
         => Assert.Throws<ArgumentException>(() => ResolverConfigurationService.NormalizeEndpoint(input));
 
+    [Theory]
+    [InlineData("http://resolver.example", "http://resolver.example/v1/request")]
+    [InlineData("http://127.0.0.1:8085", "http://127.0.0.1:8085/v1/request")]
+    [InlineData("https://resolver.example", "https://resolver.example/v1/request")]
+    public void AllowsHttpWhenHttpsVerificationIsDisabled(string input, string expected)
+        => Assert.Equal(expected, ResolverConfigurationService.NormalizeEndpoint(input, verifyHttps: false).AbsoluteUri);
+
     [Fact]
     public void StoresOnlyAnEndpointAndVaultReferenceInSettingsAndRemovesOldCredentials()
     {

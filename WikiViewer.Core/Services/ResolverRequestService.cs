@@ -16,7 +16,7 @@ namespace WikiViewer.Core.Services
         public static async Task<byte[]> SendAsync(HttpClient client, ResolverConfiguration configuration, object payload)
         {
             if (configuration == null) throw new InvalidOperationException("Configure a resolver URL, username and password in Settings > Connection before using Proxy.");
-            using (var request = new HttpRequestMessage(HttpMethod.Post, ResolverConfigurationService.NormalizeEndpoint(configuration.Endpoint.AbsoluteUri)))
+            using (var request = new HttpRequestMessage(HttpMethod.Post, ResolverConfigurationService.NormalizeEndpoint(configuration.Endpoint.AbsoluteUri, configuration.VerifyHttps)))
             using (var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(90)))
             {
                 string basic = Convert.ToBase64String(Encoding.UTF8.GetBytes(configuration.Username + ":" + configuration.Password));
