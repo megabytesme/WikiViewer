@@ -59,10 +59,14 @@
                 <Border appearance:AppearanceSurface.ResourceKey="CardBackgroundFillColorDefaultBrush" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="{ThemeResource CardCornerRadius}" Padding="16">
                     <layout:SpacedPanel Spacing="12">
                         <TextBlock Text="Reading" Style="{ThemeResource SubtitleTextBlockStyle}"/>
-                        <ToggleSwitch x:Name="NativeReaderDefaultToggle"
-                                      Header="Use native wikitext reader by default"
-                                      Toggled="NativeReaderDefaultToggle_Toggled"/>
-                        <TextBlock Text="Preview: open articles using native Windows controls. You can switch views with the reader button on each article."
+                        <ComboBox x:Name="ViewerModeComboBox"
+                                  Header="Viewer mode"
+                                  SelectionChanged="ViewerModeComboBox_SelectionChanged">
+                            <ComboBoxItem Content="WikiText" Tag="WikiText"/>
+                            <ComboBoxItem Content="WebView" Tag="WebView"/>
+                            <ComboBoxItem Content="WebView - Classic" Tag="WebViewClassic"/>
+                        </ComboBox>
+                        <TextBlock Text="WikiText renders articles with native Windows controls. WebView applies app theming; WebView - Classic renders standard unstyled HTML."
                                    TextWrapping="Wrap" Opacity="0.7"/>
                     </layout:SpacedPanel>
                 </Border>
@@ -137,28 +141,6 @@
                             <Button Content="Edit Custom Theme (CSS)" Click="EditThemeButton_Click"/>
                             <Button Content="Reset to Default (Fluent) Theme" Click="ResetThemeButton_Click"/>
                         </layout:SpacedPanel>
-
-                        <Grid Margin="0,12,0,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0"
-                                       Text="Enable Custom (Fluent) Theming"
-                                       VerticalAlignment="Center"
-                                       Style="{ThemeResource BodyStrongTextBlockStyle}"/>
-                            <ToggleSwitch x:Name="EnableCustomThemingToggle"
-                                          Grid.Column="1"
-                                          Toggled="EnableCustomThemingToggle_Toggled"
-                                          VerticalAlignment="Center"
-                                          HorizontalAlignment="Right"/>
-                        </Grid>
-                        <StackPanel Orientation="Vertical">
-                            <TextBlock Text="Enables the custom (fluent) CSS styling within articles. Turn this off if you want the standard Wiki layout."
-                                       TextWrapping="Wrap"
-                                       Opacity="0.7"
-                                       Margin="0,-15,0,0"/>
-                        </StackPanel>
 
                         <Grid Margin="0,12,0,0">
                             <Grid.ColumnDefinitions>

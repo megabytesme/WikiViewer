@@ -2342,7 +2342,7 @@ namespace WikiViewer.Core.Services
 
         public static async Task<string> GetThemeCssAsync()
         {
-            if (!AppSettings.IsCustomThemingEnabled)
+            if (AppSettings.ViewerMode == ViewerMode.WebViewClassic)
             {
 #if UWP_1809
                 return @"

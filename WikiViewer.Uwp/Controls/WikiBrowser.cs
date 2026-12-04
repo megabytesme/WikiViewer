@@ -38,10 +38,9 @@ namespace WikiViewer.Uwp.Controls
         private async Task InitializeAsync()
         {
             var browser = new WebView();
-            if (AppSettings.IsCustomThemingEnabled)
-            {
-                browser.DefaultBackgroundColor = Colors.Transparent;
-            }
+            browser.DefaultBackgroundColor = AppSettings.ViewerMode != ViewerMode.WebViewClassic
+                ? Colors.Transparent
+                : Colors.White;
             _browser = browser;
             var loadedTcs = new TaskCompletionSource<bool>();
             RoutedEventHandler onLoaded = null;
@@ -89,6 +88,14 @@ namespace WikiViewer.Uwp.Controls
             await Task.WhenAny(loadedTcs.Task, Task.Delay(3000));
             Log($"InitializeAsync ready (loaded={loadedTcs.Task.IsCompleted})");
             IsReady = true;
+        }
+
+        public void UpdateBackgroundColor(bool transparent)
+        {
+            if (_browser != null)
+            {
+                _browser.DefaultBackgroundColor = transparent ? Colors.Transparent : Colors.White;
+            }
         }
 
         public async Task NavigateAsync(Uri uri)

@@ -8,6 +8,7 @@ namespace WikiViewer.Core
 {
     public enum EditorThemeMode { Default, Light, Dark }
     public enum AppAppearance { Automatic = 0, Windows10 = 1, Windows10Fluent = 2, Windows11SunValley = 3 }
+    public enum ViewerMode { WikiText = 0, WebView = 1, WebViewClassic = 2 }
 
     public enum ConcurrencyLevel
     {
@@ -48,10 +49,10 @@ namespace WikiViewer.Core
         private const string MaxConcurrentDownloadsKey = "MaxConcurrentDownloadsLevel";
         private const string ProxyDisclaimerKey = "HasAcceptedProxyDisclaimer";
         private const string EditorThemeKey = "EditorTheme";
-        private const string IsCustomThemingEnabledKey = "IsCustomThemingEnabled";
         private const string ShowCssRefreshButtonKey = "ShowCssRefreshButton";
         private const string DefaultConnectionMethodKey = "DefaultConnectionMethodForNewWikis";
         private const string NativeReaderDefaultKey = "UseNativeReaderByDefault";
+        private const string ViewerModeKey = "ViewerMode";
 
         private const string DefaultMainPageName = "Main Page";
 
@@ -99,22 +100,26 @@ namespace WikiViewer.Core
             set => SettingsProvider.SetValue(EditorThemeKey, value.ToString());
         }
 
-        public static bool IsCustomThemingEnabled
-        {
-            get => SettingsProvider.GetValue(IsCustomThemingEnabledKey, true);
-            set => SettingsProvider.SetValue(IsCustomThemingEnabledKey, value);
-        }
-
         public static bool ShowCssRefreshButton
         {
             get => SettingsProvider.GetValue(ShowCssRefreshButtonKey, false);
             set => SettingsProvider.SetValue(ShowCssRefreshButtonKey, value);
         }
 
-        public static bool UseNativeReaderByDefault
+        public static ViewerMode ViewerMode
         {
-            get => SettingsProvider.GetValue(NativeReaderDefaultKey, true);
-            set => SettingsProvider.SetValue(NativeReaderDefaultKey, value);
+            get
+            {
+                int saved = SettingsProvider.GetValue(ViewerModeKey, -1);
+                if (saved >= 0 && Enum.IsDefined(typeof(ViewerMode), saved))
+                    return (ViewerMode)saved;
+                var migrated = SettingsProvider.GetValue(NativeReaderDefaultKey, true)
+                    ? ViewerMode.WikiText
+                    : ViewerMode.WebView;
+                SettingsProvider.SetValue(ViewerModeKey, (int)migrated);
+                return migrated;
+            }
+            set => SettingsProvider.SetValue(ViewerModeKey, (int)value);
         }
 
         public static int MaxConcurrentDownloads

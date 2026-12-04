@@ -36,9 +36,8 @@ namespace WikiViewer.Uwp.Pages
         protected abstract Button ClearCacheButtonControl { get; }
         protected abstract ListView WikiListViewControl { get; }
         protected abstract TextBlock ConcurrencyDescriptionTextControl { get; }
-        protected abstract ToggleSwitch EnableCustomThemingToggleControl { get; }
         protected abstract ToggleSwitch ShowCssRefreshButtonToggleControl { get; }
-        protected abstract ToggleSwitch NativeReaderDefaultToggleControl { get; }
+        protected abstract ComboBox ViewerModeComboBoxControl { get; }
         protected abstract TextBox ResolverUrlControl { get; }
         protected abstract TextBox ResolverUsernameControl { get; }
         protected abstract PasswordBox ResolverPasswordControl { get; }
@@ -119,8 +118,11 @@ namespace WikiViewer.Uwp.Pages
             }
 
             CachingToggleControl.IsOn = AppSettings.IsCachingEnabled;
-            NativeReaderDefaultToggleControl.IsOn = AppSettings.UseNativeReaderByDefault;
-            EnableCustomThemingToggleControl.IsOn = AppSettings.IsCustomThemingEnabled;
+            var savedViewerMode = AppSettings.ViewerMode;
+            var viewerModeMatch = ViewerModeComboBoxControl
+                .Items.OfType<ComboBoxItem>()
+                .FirstOrDefault(i => string.Equals(i.Tag as string, savedViewerMode.ToString(), StringComparison.Ordinal));
+            if (viewerModeMatch != null) ViewerModeComboBoxControl.SelectedItem = viewerModeMatch;
             ShowCssRefreshButtonToggleControl.IsOn = AppSettings.ShowCssRefreshButton;
 
             LoadWikis();
@@ -208,15 +210,13 @@ namespace WikiViewer.Uwp.Pages
             catch (Exception) { ResolverStatusControl.Text = "The resolver credentials could not be imported. Check the JSON file and try again."; }
         }
 
-        protected void NativeReaderDefaultToggle_Toggled(object sender, RoutedEventArgs e)
+        protected void ViewerModeComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            AppSettings.UseNativeReaderByDefault = ((ToggleSwitch)sender).IsOn;
-        }
-
-        protected void EnableCustomThemingToggle_Toggled(object sender, RoutedEventArgs e)
-        {
-            var toggle = sender as ToggleSwitch;
-            AppSettings.IsCustomThemingEnabled = toggle.IsOn;
+            if (!_appearanceReady) return;
+            if (ViewerModeComboBoxControl.SelectedItem is ComboBoxItem item && Enum.TryParse(item.Tag as string, out ViewerMode mode))
+            {
+                AppSettings.ViewerMode = mode;
+            }
         }
 
         protected void ShowCssRefreshButtonToggle_Toggled(object sender, RoutedEventArgs e)

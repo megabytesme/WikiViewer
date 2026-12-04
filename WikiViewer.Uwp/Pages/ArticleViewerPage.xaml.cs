@@ -17,31 +17,42 @@ namespace WikiViewer.Uwp.Pages
     {
         private bool _webHandlersAttached;
         private bool _platformActive;
-        protected override bool UsesNativeReader => NativeReaderButton.IsChecked != true;
+        private ViewerMode _viewerMode;
+        protected override bool UsesNativeReader => _viewerMode == ViewerMode.WikiText;
         protected override Task<bool> TryUpdateNativeStylesAsync(ArticleContent content)
             => UsesNativeReader ? NativeReader.TryUpdateStylesAsync(content) : Task.FromResult(false);
 
         public ArticleViewerPage()
         {
             this.InitializeComponent();
-            NativeReaderButton.IsChecked = !AppSettings.UseNativeReaderByDefault;
+            _viewerMode = AppSettings.ViewerMode;
             UpdateReaderVisibility();
         }
 
         private void UpdateReaderVisibility()
         {
-            WikiViewer.Uwp.Controls.ReaderModeControl.Update(NativeReaderButton);
+            WikiViewer.Uwp.Controls.ReaderModeControl.Update(ViewerModeButton, _viewerMode);
+            WikiTextModeItem.IsChecked = _viewerMode == ViewerMode.WikiText;
+            WebViewModeItem.IsChecked = _viewerMode == ViewerMode.WebView;
+            WebViewClassicModeItem.IsChecked = _viewerMode == ViewerMode.WebViewClassic;
             bool native = UsesNativeReader;
             NativeReader.Visibility = native ? Windows.UI.Xaml.Visibility.Visible : Windows.UI.Xaml.Visibility.Collapsed;
             ArticleDisplayWebView.Visibility = native ? Windows.UI.Xaml.Visibility.Collapsed : Windows.UI.Xaml.Visibility.Visible;
+            ArticleDisplayWebView.UpdateBackgroundColor(_viewerMode != ViewerMode.WebViewClassic);
         }
 
-        private void NativeReaderButton_Click(object sender, Windows.UI.Xaml.RoutedEventArgs e)
+        private void ViewerModeItem_Click(object sender, Windows.UI.Xaml.RoutedEventArgs e)
         {
-            UpdateReaderVisibility();
-            ArticleDisplayWebView.Stop();
-            NativeReader.ClearArticle();
-            StartArticleFetch();
+            if (sender is FrameworkElement item && Enum.TryParse(item.Tag as string, out ViewerMode selected))
+            {
+                if (_viewerMode == selected) return;
+                _viewerMode = selected;
+                AppSettings.ViewerMode = selected;
+                UpdateReaderVisibility();
+                ArticleDisplayWebView.Stop();
+                NativeReader.ClearArticle();
+                StartArticleFetch();
+            }
         }
 
         protected override async Task<bool> TryDisplayNativeArticleAsync(ArticleContent content)
@@ -64,7 +75,7 @@ namespace WikiViewer.Uwp.Pages
             {
                 System.Diagnostics.Debug.WriteLine("Native reader fallback: " + ex.Message);
                 NativeReader.ClearArticle();
-                NativeReaderButton.IsChecked = true;
+                _viewerMode = ViewerMode.WebView;
                 UpdateReaderVisibility();
                 return false;
             }
@@ -197,7 +208,7 @@ namespace WikiViewer.Uwp.Pages
         {
             _platformActive = true;
             AppearanceService.AppearanceChanged += OnAppearanceChanged;
-            if (AppSettings.IsCustomThemingEnabled)
+            if (AppSettings.ViewerMode != ViewerMode.WebViewClassic)
             {
                 Environment.SetEnvironmentVariable("WEBVIEW2_DEFAULT_BACKGROUND_COLOR", "00FFFFFF");
             }

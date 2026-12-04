@@ -12,13 +12,12 @@ namespace WikiViewer.Uwp.Pages
         }
 
         protected override ToggleSwitch CachingToggleControl => this.CachingToggle;
-        protected override ToggleSwitch NativeReaderDefaultToggleControl => this.NativeReaderDefaultToggle;
+        protected override ComboBox ViewerModeComboBoxControl => this.ViewerModeComboBox;
         protected override ComboBox ConcurrencyComboBoxControl => this.ConcurrencyComboBox;
         protected override TextBlock CacheSizeTextControl => this.CacheSizeText;
         protected override Button ClearCacheButtonControl => this.ClearCacheButton;
         protected override ListView WikiListViewControl => this.WikiListView;
         protected override TextBlock ConcurrencyDescriptionTextControl => this.ConcurrencyDescriptionText;
-        protected override ToggleSwitch EnableCustomThemingToggleControl => this.EnableCustomThemingToggle;
         protected override ToggleSwitch ShowCssRefreshButtonToggleControl => ShowCssRefreshToggle;
         protected override ComboBox DefaultConnectionMethodComboBoxControl => this.DefaultConnectionMethodComboBox;
         protected override TextBox ResolverUrlControl => this.ResolverUrl;
