@@ -35,6 +35,29 @@ namespace WikiViewer.Uwp.Pages
             WikiViewer.Uwp.Services.AppearanceService.Apply();
             WikiViewer.Uwp.Services.AppearanceService.ApplyBackdrop(this);
             SetupTitleBar();
+            UpdateSettingsNavigationIcon();
+            WikiViewer.Uwp.Services.AppearanceService.AppearanceChanged -= OnAppearanceChanged;
+            WikiViewer.Uwp.Services.AppearanceService.AppearanceChanged += OnAppearanceChanged;
+        }
+
+        private void OnAppearanceChanged(object sender, EventArgs e) => UpdateSettingsNavigationIcon();
+
+        private void UpdateSettingsNavigationIcon()
+        {
+            if (!(NavView.SettingsItem is Microsoft.UI.Xaml.Controls.NavigationViewItem item)) return;
+            bool win11 = WikiViewer.Uwp.Services.AppearanceService.Current == WikiViewer.Core.AppAppearance.Windows11SunValley;
+            if (win11 && !(item.Icon is Microsoft.UI.Xaml.Controls.AnimatedIcon))
+            {
+                item.Icon = new Microsoft.UI.Xaml.Controls.AnimatedIcon
+                {
+                    Source = new Microsoft.UI.Xaml.Controls.AnimatedVisuals.AnimatedSettingsVisualSource(),
+                    FallbackIconSource = new Microsoft.UI.Xaml.Controls.FontIconSource { Glyph = "\uE713" }
+                };
+            }
+            else if (!win11 && item.Icon is Microsoft.UI.Xaml.Controls.AnimatedIcon)
+            {
+                item.Icon = new FontIcon { Glyph = "\uE713" };
+            }
         }
 
         private readonly Queue<DialogInfo> _infoBarQueue = new Queue<DialogInfo>();
@@ -248,6 +271,7 @@ namespace WikiViewer.Uwp.Pages
 
         private void NavView_Loaded(object sender, RoutedEventArgs e)
         {
+            UpdateSettingsNavigationIcon();
             if (ContentFrame.Content == null)
             {
                 var firstWiki = WikiManager.GetWikis().FirstOrDefault();
