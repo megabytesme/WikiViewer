@@ -347,7 +347,7 @@ namespace
                 {
                     if (*completed || !success) return;
                     session->webview->ExecuteScript(
-                        L"(function(){var h=document.documentElement?document.documentElement.outerHTML:'';var t=document.title||'';return /Just a moment|cf-browser-verification|cf_chl_opt|challenges\\.cloudflare\\.com/i.test(h+t)?'challenge':'ok';})()",
+                        L"(function(){var t=document.title||'';var h=location.hostname||'';var cf=h==='challenges.cloudflare.com'||/Just a moment|Attention Required|Security Check/i.test(t)||!!document.querySelector('#challenge-form,#cf-please-wait,#turnstile-wrapper,.cf-browser-verification');return cf?'challenge':'ok';})()",
                         Callback<ICoreWebView2ExecuteScriptCompletedHandler>(
                             [req, deferral, session, completed](HRESULT, LPCWSTR jsonResult) -> HRESULT
                             {

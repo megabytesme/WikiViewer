@@ -85,24 +85,53 @@ namespace WikiViewer.Uwp.Services.Browser
         public async Task<string> GetJsonFromApiAsync(string url)
         {
             string script =
-                $"(async () => {{ const r = await fetch({JsonConvert.SerializeObject(url)}, {{ credentials: 'include' }}); return await r.text(); }})()";
-            return await EvalStringAsync(script);
+                $"(async () => {{ const r = await fetch({JsonConvert.SerializeObject(url)}, {{ credentials: 'include' }}); return JSON.stringify({{ status: r.status, text: await r.text() }}); }})()";
+            return ParseApiJsonResult(await EvalStringAsync(script), url);
         }
 
-        public async Task<string> PostAndGetJsonFromApiAsync(string url, Dictionary<string, string> postData)
+        public async Task<string> PostAndGetJsonFromApiAsync(
+            string url,
+            Dictionary<string, string> postData
+        )
         {
             var bodyParts = new List<string>();
             if (postData != null)
             {
                 foreach (var kvp in postData)
                 {
-                    bodyParts.Add($"{Uri.EscapeDataString(kvp.Key ?? string.Empty)}={Uri.EscapeDataString(kvp.Value ?? string.Empty)}");
+                    bodyParts.Add(
+                        $"{Uri.EscapeDataString(kvp.Key ?? string.Empty)}={Uri.EscapeDataString(kvp.Value ?? string.Empty)}"
+                    );
                 }
             }
             string formBody = string.Join("&", bodyParts);
             string script =
-                $"(async () => {{ const r = await fetch({JsonConvert.SerializeObject(url)}, {{ method: 'POST', credentials: 'include', headers: {{ 'Content-Type': 'application/x-www-form-urlencoded' }}, body: {JsonConvert.SerializeObject(formBody)} }}); return await r.text(); }})()";
-            return await EvalStringAsync(script);
+                $"(async () => {{ const r = await fetch({JsonConvert.SerializeObject(url)}, {{ method: 'POST', credentials: 'include', headers: {{ 'Content-Type': 'application/x-www-form-urlencoded' }}, body: {JsonConvert.SerializeObject(formBody)} }}); return JSON.stringify({{ status: r.status, text: await r.text() }}); }})()";
+            return ParseApiJsonResult(await EvalStringAsync(script), url);
+        }
+
+        private static string ParseApiJsonResult(string raw, string url)
+        {
+            if (string.IsNullOrEmpty(raw)) return null;
+            int status = 200;
+            string text = raw;
+            try
+            {
+                var wrapper = Newtonsoft.Json.Linq.JObject.Parse(raw);
+                if (wrapper["status"] != null && wrapper["text"] != null)
+                {
+                    status = (int)wrapper["status"];
+                    text = (string)wrapper["text"];
+                }
+            }
+            catch { }
+
+            string trimmed = text?.Trim();
+            if (status == 403 || CloudflareDetector.IsCloudflareChallenge(trimmed))
+                throw new NeedsUserVerificationException("Security verification required.", url);
+            if (!string.IsNullOrEmpty(trimmed) && (trimmed.StartsWith("{") || trimmed.StartsWith("[")))
+                return trimmed;
+            return null;
         }
 
         public async Task<string> GetRawHtmlFromUrlAsync(string url)
