@@ -128,6 +128,8 @@ namespace WikiViewer.Core.Models
     {
         public string status { get; set; }
         public string username { get; set; }
+        public string message { get; set; }
+        public string messagecode { get; set; }
 
         [JsonProperty("requests")]
         public List<AuthRequest> Requests { get; set; }

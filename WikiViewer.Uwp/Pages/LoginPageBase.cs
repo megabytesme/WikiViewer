@@ -21,9 +21,10 @@ namespace WikiViewer.Uwp.Pages
         protected abstract ProgressRing LoadingProgressRing { get; }
         protected abstract TextBlock ErrorTextBlockControl { get; }
         protected abstract Type GetCreateAccountPageType();
-        protected abstract Task ShowInteractiveLoginAsync(
+        protected abstract Task<bool> ShowInteractiveLoginAsync(
             AuthUiRequiredException authException,
-            Account account
+            Account account,
+            AuthenticationService authService
         );
 
         protected override void OnNavigatedTo(NavigationEventArgs e)
@@ -92,7 +93,18 @@ namespace WikiViewer.Uwp.Pages
             catch (AuthUiRequiredException ex)
             {
                 ErrorTextBlockControl.Text = "An additional verification step is required.";
-                await ShowInteractiveLoginAsync(ex, account);
+                if (await ShowInteractiveLoginAsync(ex, account, authService))
+                {
+                    if (RememberMeCheckBoxControl.IsChecked == true)
+                    {
+                        await AccountManager.AddAccountAsync(account, password);
+                    }
+
+                    if (this.Frame.CanGoBack)
+                    {
+                        this.Frame.GoBack();
+                    }
+                }
             }
             catch (Exception ex)
             {

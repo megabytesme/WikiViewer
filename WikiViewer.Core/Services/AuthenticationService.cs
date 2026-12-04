@@ -16,6 +16,8 @@ namespace WikiViewer.Core.Services
         private readonly Account _account;
         private readonly WikiInstance _wiki;
         private readonly IApiWorkerFactory _workerFactory;
+        private IApiWorker _pendingLoginWorker;
+        private string _pendingLoginToken;
 
         public static event EventHandler<AuthenticationStateChangedEventArgs> AuthenticationStateChanged;
 
@@ -70,23 +72,15 @@ namespace WikiViewer.Core.Services
             if (_account.IsLoggedIn)
                 return;
 
-            using (var loginWorker = _workerFactory.CreateApiWorker(_wiki))
+            CancelPendingLogin();
+
+            var loginWorker = _workerFactory.CreateApiWorker(_wiki);
+            bool keepWorkerForUi = false;
+            try
             {
                 await loginWorker.InitializeAsync(_wiki.BaseUrl);
 
-                string rawTokenResponse = await loginWorker.GetJsonFromApiAsync(
-                    $"{_wiki.ApiEndpoint}?action=query&meta=tokens&type=login&format=json&_={DateTime.Now.Ticks}"
-                );
-                string tokenJson = ExtractJsonFromHtmlWrapper(rawTokenResponse);
-                if (string.IsNullOrEmpty(tokenJson))
-                    throw new Exception(
-                        "Could not get a valid response for login token (response was null or empty)."
-                    );
-
-                var tokenResponse = JsonConvert.DeserializeObject<LoginApiTokenResponse>(tokenJson);
-                string loginToken = tokenResponse?.query?.tokens?.logintoken;
-                if (string.IsNullOrEmpty(loginToken))
-                    throw new Exception("Failed to retrieve a login token from the JSON response.");
+                string loginToken = await FetchLoginTokenAsync(loginWorker);
 
                 var loginPostData = new Dictionary<string, string>
                 {
@@ -102,28 +96,145 @@ namespace WikiViewer.Core.Services
                     _wiki.ApiEndpoint,
                     loginPostData
                 );
-                string cleanResultJson = ExtractJsonFromHtmlWrapper(resultJson);
-                var resultResponse = JsonConvert.DeserializeObject<ClientLoginResponse>(
-                    cleanResultJson
-                );
+                var resultResponse = ParseClientLoginResponse(resultJson);
 
                 if (resultResponse?.clientlogin?.status == "UI")
                 {
+                    _pendingLoginWorker = loginWorker;
+                    _pendingLoginToken = loginToken;
+                    keepWorkerForUi = true;
                     throw new AuthUiRequiredException(resultResponse.clientlogin);
                 }
 
                 if (resultResponse?.clientlogin?.status != "PASS")
                 {
-                    throw new Exception(
-                        $"Login failed: {resultResponse?.clientlogin?.status ?? "Unknown API response"}"
-                    );
+                    throw new Exception(FormatLoginFailureMessage(resultResponse?.clientlogin));
                 }
 
-                var authenticatedWorker = SessionManager.GetAnonymousWorkerForWiki(_wiki);
-                await authenticatedWorker.InitializeAsync(_wiki.BaseUrl);
-                await authenticatedWorker.CopyApiCookiesFromAsync(loginWorker);
-                _account.AuthenticatedApiWorker = authenticatedWorker;
+                await CompleteAuthenticatedSessionAsync(loginWorker);
             }
+            finally
+            {
+                if (!keepWorkerForUi)
+                {
+                    loginWorker.Dispose();
+                }
+            }
+        }
+
+        public async Task ContinueLoginAsync(IDictionary<string, string> fieldData)
+        {
+            if (_account.IsLoggedIn)
+                return;
+
+            if (_pendingLoginWorker == null)
+                throw new InvalidOperationException("No pending interactive login session is active.");
+
+            var loginWorker = _pendingLoginWorker;
+            bool keepWorkerForUi = false;
+            try
+            {
+                string loginToken = await FetchLoginTokenAsync(loginWorker) ?? _pendingLoginToken;
+                if (string.IsNullOrEmpty(loginToken))
+                    throw new Exception("Failed to retrieve a login token for continuation.");
+
+                var loginPostData = new Dictionary<string, string>
+                {
+                    { "action", "clientlogin" },
+                    { "format", "json" },
+                    { "logincontinue", "1" },
+                    { "logintoken", loginToken },
+                };
+
+                if (fieldData != null)
+                {
+                    foreach (var kvp in fieldData)
+                    {
+                        loginPostData[kvp.Key] = kvp.Value ?? string.Empty;
+                    }
+                }
+
+                string resultJson = await loginWorker.PostAndGetJsonFromApiAsync(
+                    _wiki.ApiEndpoint,
+                    loginPostData
+                );
+                var resultResponse = ParseClientLoginResponse(resultJson);
+
+                if (resultResponse?.clientlogin?.status == "UI")
+                {
+                    _pendingLoginToken = loginToken;
+                    keepWorkerForUi = true;
+                    throw new AuthUiRequiredException(resultResponse.clientlogin);
+                }
+
+                if (resultResponse?.clientlogin?.status != "PASS")
+                {
+                    throw new Exception(FormatLoginFailureMessage(resultResponse?.clientlogin));
+                }
+
+                await CompleteAuthenticatedSessionAsync(loginWorker);
+            }
+            finally
+            {
+                if (!keepWorkerForUi)
+                {
+                    _pendingLoginWorker = null;
+                    _pendingLoginToken = null;
+                    loginWorker.Dispose();
+                }
+            }
+        }
+
+        public void CancelPendingLogin()
+        {
+            _pendingLoginToken = null;
+            var worker = _pendingLoginWorker;
+            _pendingLoginWorker = null;
+            worker?.Dispose();
+        }
+
+        private async Task<string> FetchLoginTokenAsync(IApiWorker loginWorker)
+        {
+            string rawTokenResponse = await loginWorker.GetJsonFromApiAsync(
+                $"{_wiki.ApiEndpoint}?action=query&meta=tokens&type=login&format=json&_={DateTime.Now.Ticks}"
+            );
+            string tokenJson = ExtractJsonFromHtmlWrapper(rawTokenResponse);
+            if (string.IsNullOrEmpty(tokenJson))
+                throw new Exception(
+                    "Could not get a valid response for login token (response was null or empty)."
+                );
+
+            var tokenResponse = JsonConvert.DeserializeObject<LoginApiTokenResponse>(tokenJson);
+            string loginToken = tokenResponse?.query?.tokens?.logintoken;
+            if (string.IsNullOrEmpty(loginToken))
+                throw new Exception("Failed to retrieve a login token from the JSON response.");
+
+            return loginToken;
+        }
+
+        private ClientLoginResponse ParseClientLoginResponse(string resultJson)
+        {
+            string cleanResultJson = ExtractJsonFromHtmlWrapper(resultJson);
+            if (string.IsNullOrEmpty(cleanResultJson))
+                throw new Exception("Login failed: empty or invalid API response.");
+
+            return JsonConvert.DeserializeObject<ClientLoginResponse>(cleanResultJson);
+        }
+
+        private static string FormatLoginFailureMessage(ClientLoginResult result)
+        {
+            if (!string.IsNullOrWhiteSpace(result?.message))
+                return result.message;
+
+            return $"Login failed: {result?.status ?? "Unknown API response"}";
+        }
+
+        private async Task CompleteAuthenticatedSessionAsync(IApiWorker loginWorker)
+        {
+            var authenticatedWorker = SessionManager.GetAnonymousWorkerForWiki(_wiki);
+            await authenticatedWorker.InitializeAsync(_wiki.BaseUrl);
+            await authenticatedWorker.CopyApiCookiesFromAsync(loginWorker);
+            _account.AuthenticatedApiWorker = authenticatedWorker;
 
             await SyncAndMergeFavouritesOnLogin();
             AuthenticationStateChanged?.Invoke(

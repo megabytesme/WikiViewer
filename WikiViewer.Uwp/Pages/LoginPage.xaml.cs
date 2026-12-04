@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using WikiViewer.Core.Models;
+using WikiViewer.Core.Services;
 using WikiViewer.Uwp.Pages;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
@@ -26,57 +27,99 @@ namespace WikiViewer.Uwp
 
         protected override Type GetCreateAccountPageType() => typeof(Pages.CreateAccountPage);
 
-        protected override async Task ShowInteractiveLoginAsync(
+        protected override async Task<bool> ShowInteractiveLoginAsync(
             AuthUiRequiredException authException,
-            Account account
+            Account account,
+            AuthenticationService authService
         )
         {
-            var loginResult = authException.LoginResult;
-            var panel = new WikiViewer.Uwp.Controls.SpacedPanel { Spacing = 12 };
-            var textBoxes = new Dictionary<string, TextBox>();
+            var currentException = authException;
 
-            foreach (var request in loginResult.Requests)
+            while (currentException != null)
             {
-                foreach (var field in request.Fields)
+                var loginResult = currentException.LoginResult;
+                var panel = new WikiViewer.Uwp.Controls.SpacedPanel { Spacing = 12 };
+                var inputs = new Dictionary<string, Func<string>>();
+
+                if (loginResult?.Requests != null)
                 {
-                    panel.Children.Add(
-                        new TextBlock
+                    foreach (var request in loginResult.Requests)
+                    {
+                        if (request?.Fields == null)
+                            continue;
+
+                        foreach (var field in request.Fields)
                         {
-                            Text = field.Value.Label,
-                            Margin = new Thickness(0, 8, 0, 0),
+                            panel.Children.Add(
+                                new TextBlock
+                                {
+                                    Text = string.IsNullOrWhiteSpace(field.Value?.Label)
+                                        ? field.Key
+                                        : field.Value.Label,
+                                    TextWrapping = TextWrapping.Wrap,
+                                    Margin = new Thickness(0, 8, 0, 0),
+                                }
+                            );
+
+                            if (string.Equals(field.Value?.Type, "password", StringComparison.OrdinalIgnoreCase))
+                            {
+                                var passwordBox = new PasswordBox
+                                {
+                                    PlaceholderText = field.Value?.Help ?? string.Empty,
+                                };
+                                panel.Children.Add(passwordBox);
+                                inputs[field.Key] = () => passwordBox.Password;
+                            }
+                            else
+                            {
+                                var textBox = new TextBox
+                                {
+                                    PlaceholderText = field.Value?.Help ?? string.Empty,
+                                };
+                                panel.Children.Add(textBox);
+                                inputs[field.Key] = () => textBox.Text;
+                            }
                         }
-                    );
-                    var textBox = new TextBox { PlaceholderText = field.Value.Help };
-                    panel.Children.Add(textBox);
-                    textBoxes.Add(field.Key, textBox);
+                    }
                 }
-            }
 
-            var dialog = new ContentDialog
-            {
-                Title = "Two-Factor Authentication",
-                Content = panel,
-                PrimaryButtonText = "Submit",
-                CloseButtonText = "Cancel",
-            };
+                var dialog = new ContentDialog
+                {
+                    Title = "Two-Factor Authentication",
+                    Content = panel,
+                    PrimaryButtonText = "Submit",
+                    CloseButtonText = "Cancel",
+                };
 
-            var result = await dialog.ShowAsync();
-            if (result == ContentDialogResult.Primary)
-            {
-                var fieldData = textBoxes.ToDictionary(kvp => kvp.Key, kvp => kvp.Value.Text);
+                var result = await dialog.ShowAsync();
+                if (result != ContentDialogResult.Primary)
+                {
+                    authService.CancelPendingLogin();
+                    ErrorTextBlockControl.Text = "Verification was cancelled.";
+                    return false;
+                }
 
+                var fieldData = inputs.ToDictionary(kvp => kvp.Key, kvp => kvp.Value());
                 LoadingProgressRing.IsActive = true;
                 LoginButtonControl.IsEnabled = false;
                 try
                 {
-                    //TODO: implement 2fa - await new AuthenticationService(account, SessionManager.CurrentWiki, App.ApiWorkerFactory).ContinueLoginAsync(fieldData);
-                    throw new NotImplementedException(
-                        "Interactive login continuation must be implemented in AuthenticationService."
-                    );
+                    await authService.ContinueLoginAsync(fieldData);
+                    ErrorTextBlockControl.Text = string.Empty;
+                    return true;
+                }
+                catch (AuthUiRequiredException nextException)
+                {
+                    currentException = nextException;
+                    ErrorTextBlockControl.Text = string.IsNullOrWhiteSpace(nextException.LoginResult?.message)
+                        ? "Additional verification is required. Please check your code and try again."
+                        : nextException.LoginResult.message;
                 }
                 catch (Exception ex)
                 {
+                    authService.CancelPendingLogin();
                     ErrorTextBlockControl.Text = $"An error occurred: {ex.Message}";
+                    return false;
                 }
                 finally
                 {
@@ -84,6 +127,8 @@ namespace WikiViewer.Uwp
                     LoginButtonControl.IsEnabled = true;
                 }
             }
+
+            return false;
         }
     }
 }
