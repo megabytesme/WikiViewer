@@ -433,10 +433,10 @@ namespace WikiViewer.Uwp.Pages
                             articleContent = await ArticleProcessingService.LoadAsync(title, wiki, forceRefresh);
                         }
                         catch (NeedsUserVerificationException) when (
-                            (wiki.PreferredConnectionMethod == ConnectionMethod.Auto || wiki.PreferredConnectionMethod == ConnectionMethod.HttpClient)
-                            && wiki.ResolvedConnectionMethod != ConnectionMethod.WebView)
+                            (wiki.PreferredConnectionMethod == WikiViewer.Core.Enums.ConnectionMethod.Auto || wiki.PreferredConnectionMethod == WikiViewer.Core.Enums.ConnectionMethod.HttpClient)
+                            && wiki.ResolvedConnectionMethod != WikiViewer.Core.Enums.ConnectionMethod.WebView)
                         {
-                            wiki.ResolvedConnectionMethod = ConnectionMethod.WebView;
+                            wiki.ResolvedConnectionMethod = WikiViewer.Core.Enums.ConnectionMethod.WebView;
                             articleContent = await ArticleProcessingService.LoadAsync(title, wiki, forceRefresh);
                         }
                     }
