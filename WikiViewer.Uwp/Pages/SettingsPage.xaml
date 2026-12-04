@@ -20,9 +20,9 @@
         </Grid>
 
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-            <layout:SpacedPanel MaxWidth="800" Spacing="24" HorizontalAlignment="Center" Margin="24">
+            <layout:SpacedPanel x:Name="SettingsCardsPanel" MaxWidth="800" Spacing="16" HorizontalAlignment="Center" Margin="24">
 
-                <Border appearance:AppearanceSurface.ResourceKey="CardBackgroundFillColorDefaultBrush" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="{ThemeResource CardCornerRadius}" Padding="16">
+                <Border Tag="Manage Wikis|True" appearance:AppearanceSurface.ResourceKey="CardBackgroundFillColorDefaultBrush" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="{ThemeResource CardCornerRadius}" Padding="16">
                     <layout:SpacedPanel Spacing="12">
                         <TextBlock Text="Manage Wikis" Style="{ThemeResource SubtitleTextBlockStyle}"/>
                         <TextBlock Text="Add, remove, or edit the MediaWiki sites this app connects to." Opacity="0.7" TextWrapping="WrapWholeWords"/>
@@ -41,7 +41,7 @@
                     </layout:SpacedPanel>
                 </Border>
 
-                <Border appearance:AppearanceSurface.ResourceKey="CardBackgroundFillColorDefaultBrush" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="{ThemeResource CardCornerRadius}" Padding="16">
+                <Border Tag="Appearance|True" appearance:AppearanceSurface.ResourceKey="CardBackgroundFillColorDefaultBrush" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="{ThemeResource CardCornerRadius}" Padding="16">
                     <layout:SpacedPanel Spacing="12">
                         <TextBlock Text="Appearance" Style="{ThemeResource SubtitleTextBlockStyle}"/>
                         <ComboBox x:Name="AppAppearanceComboBox" Header="App style" SelectionChanged="AppAppearance_SelectionChanged">
@@ -56,7 +56,7 @@
                     </layout:SpacedPanel>
                 </Border>
 
-                <Border appearance:AppearanceSurface.ResourceKey="CardBackgroundFillColorDefaultBrush" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="{ThemeResource CardCornerRadius}" Padding="16">
+                <Border Tag="Reading|True" appearance:AppearanceSurface.ResourceKey="CardBackgroundFillColorDefaultBrush" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="{ThemeResource CardCornerRadius}" Padding="16">
                     <layout:SpacedPanel Spacing="12">
                         <TextBlock Text="Reading" Style="{ThemeResource SubtitleTextBlockStyle}"/>
                         <ComboBox x:Name="ViewerModeComboBox"
@@ -71,9 +71,69 @@
                     </layout:SpacedPanel>
                 </Border>
 
-                <Border appearance:AppearanceSurface.ResourceKey="CardBackgroundFillColorDefaultBrush" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="{ThemeResource CardCornerRadius}" Padding="16">
+                <Border Tag="Storage|True" appearance:AppearanceSurface.ResourceKey="CardBackgroundFillColorDefaultBrush" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="{ThemeResource CardCornerRadius}" Padding="16">
                     <layout:SpacedPanel Spacing="12">
-                        <TextBlock Text="Connection" Style="{ThemeResource SubtitleTextBlockStyle}"/>
+                        <TextBlock Text="Storage" Style="{ThemeResource SubtitleTextBlockStyle}"/>
+                        <Grid VerticalAlignment="Center">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Enable Offline Reading" VerticalAlignment="Center" Style="{ThemeResource BodyStrongTextBlockStyle}"/>
+                            <ToggleSwitch x:Name="CachingToggle" Toggled="CachingToggle_Toggled" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+                        </Grid>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                <TextBlock x:Name="CacheSizeText" Text="Calculating..." Style="{ThemeResource BodyTextBlockStyle}" Opacity="0.7"/>
+                            </StackPanel>
+                            <Button x:Name="ClearCacheButton" Grid.Column="1" Content="Clear Cache" Click="ClearCacheButton_Click" VerticalAlignment="Center"/>
+                        </Grid>
+                    </layout:SpacedPanel>
+                </Border>
+
+                <TextBlock Text="Advanced" Style="{ThemeResource SubtitleTextBlockStyle}" Margin="0,8,0,0"/>
+
+                <Border Tag="Custom CSS Theme|False" appearance:AppearanceSurface.ResourceKey="CardBackgroundFillColorDefaultBrush" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="{ThemeResource CardCornerRadius}" Padding="16">
+                    <layout:SpacedPanel Spacing="12">
+                        <TextBlock Text="Custom CSS Theme" Style="{ThemeResource SubtitleTextBlockStyle}"/>
+                        <TextBlock Text="Customize the CSS used in WebView mode. After editing, use the refresh button on an article page to see your changes."
+                                   TextWrapping="Wrap"
+                                   Opacity="0.7"/>
+                        <layout:SpacedPanel Orientation="Horizontal"
+                                    HorizontalAlignment="Left"
+                                    Spacing="12">
+                            <Button Content="Edit Custom Theme (CSS)" Click="EditThemeButton_Click"/>
+                            <Button Content="Reset to Default (Fluent) Theme" Click="ResetThemeButton_Click"/>
+                        </layout:SpacedPanel>
+
+                        <Grid Margin="0,4,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0"
+                                       Text="Show CSS Refresh button"
+                                       VerticalAlignment="Center"
+                                       Style="{ThemeResource BodyStrongTextBlockStyle}"/>
+                            <ToggleSwitch x:Name="ShowCssRefreshToggle"
+                                          Grid.Column="1"
+                                          Toggled="ShowCssRefreshButtonToggle_Toggled"
+                                          VerticalAlignment="Center"
+                                          HorizontalAlignment="Right"/>
+                        </Grid>
+                        <TextBlock Text="Shows a refresh button on article pages to reload custom CSS without reopening the page."
+                                   TextWrapping="Wrap"
+                                   Opacity="0.7"/>
+                    </layout:SpacedPanel>
+                </Border>
+
+                <Border Tag="Connection &amp; Proxy|False" appearance:AppearanceSurface.ResourceKey="CardBackgroundFillColorDefaultBrush" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="{ThemeResource CardCornerRadius}" Padding="16">
+                    <layout:SpacedPanel Spacing="12">
+                        <TextBlock Text="Connection &amp; Proxy" Style="{ThemeResource SubtitleTextBlockStyle}"/>
                         <TextBox x:Name="ResolverUrl" Header="Resolver URL" PlaceholderText="https://your-resolver.example"/>
                         <TextBox x:Name="ResolverUsername" Header="Resolver username"/>
                         <PasswordBox x:Name="ResolverPassword" Header="Resolver password" PasswordRevealMode="Hidden"/>
@@ -100,81 +160,17 @@
                     </layout:SpacedPanel>
                 </Border>
 
-                <Border appearance:AppearanceSurface.ResourceKey="CardBackgroundFillColorDefaultBrush" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="{ThemeResource CardCornerRadius}" Padding="16">
-                    <layout:SpacedPanel Spacing="12">
-                        <TextBlock Text="Storage" Style="{ThemeResource SubtitleTextBlockStyle}"/>
-                        <Grid VerticalAlignment="Center">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="Enable Offline Reading" VerticalAlignment="Center" Style="{ThemeResource BodyStrongTextBlockStyle}"/>
-                            <ToggleSwitch x:Name="CachingToggle" Toggled="CachingToggle_Toggled" VerticalAlignment="Center" HorizontalAlignment="Right"/>
-                        </Grid>
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                <TextBlock x:Name="CacheSizeText" Text="Calculating..." Style="{ThemeResource BodyTextBlockStyle}" Opacity="0.7"/>
-                            </StackPanel>
-                            <Button x:Name="ClearCacheButton" Grid.Column="1" Content="Clear Cache" Click="ClearCacheButton_Click" VerticalAlignment="Center"/>
-                        </Grid>
-                    </layout:SpacedPanel>
-                </Border>
-
-                <Border appearance:AppearanceSurface.ResourceKey="CardBackgroundFillColorDefaultBrush"
-                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                        BorderThickness="1"
-                        CornerRadius="{ThemeResource CardCornerRadius}"
-                        Padding="16">
-                    <layout:SpacedPanel Spacing="12">
-                        <TextBlock Text="Appearance" Style="{ThemeResource SubtitleTextBlockStyle}"/>
-                        <TextBlock Text="Customize the look and feel of articles. After editing, use the refresh button on an article page to see your changes."
-                   TextWrapping="Wrap"
-                   Opacity="0.7"/>
-                        <layout:SpacedPanel Orientation="Horizontal"
-                                    HorizontalAlignment="Left"
-                                    Spacing="12"
-                                    Margin="0,12,0,0">
-                            <Button Content="Edit Custom Theme (CSS)" Click="EditThemeButton_Click"/>
-                            <Button Content="Reset to Default (Fluent) Theme" Click="ResetThemeButton_Click"/>
+                <Grid x:Name="McpCompanionCard" Visibility="Collapsed">
+                    <Border Tag="MCP Companion|False" appearance:AppearanceSurface.ResourceKey="CardBackgroundFillColorDefaultBrush" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="{ThemeResource CardCornerRadius}" Padding="16">
+                        <layout:SpacedPanel Spacing="8">
+                            <TextBlock Text="MCP Companion" Style="{ThemeResource SubtitleTextBlockStyle}"/>
+                            <TextBlock Text="Expose configured wikis, favourites, and cached articles to local MCP clients via wiki-viewer-mcp.exe." TextWrapping="Wrap" Opacity="0.7"/>
+                            <Button Content="Copy MCP Configuration" Click="CopyMcpConfiguration_Click"/>
                         </layout:SpacedPanel>
+                    </Border>
+                </Grid>
 
-                        <Grid Margin="0,12,0,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0"
-                       Text="Show CSS Refresh button"
-                       VerticalAlignment="Center"
-                       Style="{ThemeResource BodyStrongTextBlockStyle}"/>
-                            <ToggleSwitch x:Name="ShowCssRefreshToggle"
-                                          Grid.Column="1"
-                                          Toggled="ShowCssRefreshButtonToggle_Toggled"
-                                          VerticalAlignment="Center"
-                                          HorizontalAlignment="Right"/>
-                        </Grid>
-                        <StackPanel Orientation="Vertical">
-                            <TextBlock Text="Enables the refresh button on the article page to refresh the CSS styling within articles. Turn this on if you want to make live changes to the standard Wiki styling."
-                                       TextWrapping="Wrap"
-                                       Opacity="0.7"
-                                       Margin="0,-15,0,0"/>
-                        </StackPanel>
-                    </layout:SpacedPanel>
-                </Border>
-
-                <Border x:Name="McpCompanionCard" Visibility="Collapsed" appearance:AppearanceSurface.ResourceKey="CardBackgroundFillColorDefaultBrush" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="{ThemeResource CardCornerRadius}" Padding="16">
-                    <layout:SpacedPanel Spacing="8">
-                        <TextBlock Text="MCP Companion" Style="{ThemeResource SubtitleTextBlockStyle}"/>
-                        <TextBlock Text="Expose configured wikis, favourites, and cached articles to local MCP clients via wiki-viewer-mcp.exe." TextWrapping="Wrap" Opacity="0.7"/>
-                        <Button Content="Copy MCP Configuration" Click="CopyMcpConfiguration_Click"/>
-                    </layout:SpacedPanel>
-                </Border>
-
-                <Border appearance:AppearanceSurface.ResourceKey="CardBackgroundFillColorDefaultBrush" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="{ThemeResource CardCornerRadius}" Padding="16">
+                <Border Tag="About|True" appearance:AppearanceSurface.ResourceKey="CardBackgroundFillColorDefaultBrush" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="{ThemeResource CardCornerRadius}" Padding="16">
                     <layout:SpacedPanel Spacing="12">
                         <TextBlock Text="About" Style="{ThemeResource SubtitleTextBlockStyle}"/>
                         <layout:SpacedPanel Orientation="Horizontal" HorizontalAlignment="Left" Spacing="12">

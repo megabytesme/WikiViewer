@@ -44,6 +44,7 @@ namespace WikiViewer.Uwp.Pages
         protected abstract TextBlock ResolverStatusControl { get; }
         private bool _isLoaded;
         private bool _appearanceReady;
+        private bool _expandersApplied;
         private ComboBox AppearanceComboBox => (ComboBox)FindName("AppAppearanceComboBox");
         private ToggleSwitch ResolverVerifyHttpsToggle => (ToggleSwitch)FindName("ResolverVerifyHttpsToggle");
 
@@ -68,6 +69,50 @@ namespace WikiViewer.Uwp.Pages
         private void UpdateAppearanceRestartNote() => ((TextBlock)FindName("AppearanceRestartNote")).Visibility =
             AppearanceService.RequiresRestart ? Visibility.Visible : Visibility.Collapsed;
 
+        private void ApplyWindows11Expanders()
+        {
+            if (_expandersApplied || AppearanceService.Current != AppAppearance.Windows11SunValley) return;
+            if (!(FindName("SettingsCardsPanel") is Panel panel)) return;
+            _expandersApplied = true;
+
+            for (int i = 0; i < panel.Children.Count; i++)
+            {
+                if (panel.Children[i] is Border card)
+                {
+                    var expander = ConvertCardToExpander(card);
+                    if (expander != null) panel.Children[i] = expander;
+                }
+                else if (panel.Children[i] is Grid wrapper && wrapper.Children.Count == 1 && wrapper.Children[0] is Border innerCard)
+                {
+                    var expander = ConvertCardToExpander(innerCard);
+                    if (expander != null) wrapper.Children[0] = expander;
+                }
+            }
+        }
+
+        private static Microsoft.UI.Xaml.Controls.Expander ConvertCardToExpander(Border card)
+        {
+            if (!(card.Tag is string tag)) return null;
+            var parts = tag.Split('|');
+            if (parts.Length != 2 || !bool.TryParse(parts[1], out bool isExpanded)) return null;
+            if (!(card.Child is Panel content)) return null;
+
+            card.Child = null;
+            if (content.Children.Count > 0 && content.Children[0] is TextBlock title && title.Text == parts[0])
+            {
+                content.Children.RemoveAt(0);
+            }
+
+            return new Microsoft.UI.Xaml.Controls.Expander
+            {
+                Header = parts[0],
+                IsExpanded = isExpanded,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                Content = content
+            };
+        }
+
         public SettingsPageBase()
         {
             this.Loaded += OnLoaded;
@@ -91,6 +136,7 @@ namespace WikiViewer.Uwp.Pages
             }
             ((ToggleSwitch)FindName("NativeArticleThemeToggle")).IsOn = AppSettings.ThemeNativeArticles;
             UpdateAppearanceRestartNote();
+            ApplyWindows11Expanders();
             _appearanceReady = true;
             PopulateConcurrencyComboBox();
             PopulateDefaultConnectionMethodComboBox();
