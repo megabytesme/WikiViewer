@@ -263,7 +263,7 @@ namespace WikiViewer.Uwp.Pages
             _previewControlsReady = true;
             NativePreviewHost.ContentMargin = new Thickness(12, 12, 12, 24);
             NativePreviewHost.UnsupportedContentMessage = "Some content is available in Web preview. Switch the preview renderer to Web.";
-            PreviewModeControl.IsOn = AppSettings.UseNativeReaderByDefault;
+            PreviewModeControl.IsOn = AppSettings.ViewerMode == ViewerMode.WikiText;
             SetPreviewLayout(false);
         }
 

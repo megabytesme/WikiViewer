@@ -43,7 +43,7 @@ namespace WikiViewer.Uwp.Pages
 
         private void ViewerModeItem_Click(object sender, Windows.UI.Xaml.RoutedEventArgs e)
         {
-            if (sender is FrameworkElement item && Enum.TryParse(item.Tag as string, out ViewerMode selected))
+            if (sender is Windows.UI.Xaml.FrameworkElement item && Enum.TryParse(item.Tag as string, out ViewerMode selected))
             {
                 if (_viewerMode == selected) return;
                 _viewerMode = selected;
