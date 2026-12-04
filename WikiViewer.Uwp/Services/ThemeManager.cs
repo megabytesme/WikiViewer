@@ -2362,7 +2362,17 @@ namespace WikiViewer.Core.Services
             {
                 string defaultCss = GetDefaultThemeCss();
                 await FileIO.WriteTextAsync(file, defaultCss);
-                return defaultCss;
+                content = defaultCss;
+            }
+
+            if (WikiViewer.Core.Services.ArticlePresentation.IsDarkMode?.Invoke() == true)
+            {
+                content = System.Text.RegularExpressions.Regex.Replace(
+                    content,
+                    @"@media\s*\(\s*prefers-color-scheme\s*:\s*dark\s*\)",
+                    "@media all",
+                    System.Text.RegularExpressions.RegexOptions.IgnoreCase
+                );
             }
 
             return content;

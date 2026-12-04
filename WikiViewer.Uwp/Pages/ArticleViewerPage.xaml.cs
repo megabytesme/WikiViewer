@@ -17,22 +17,23 @@ namespace WikiViewer.Uwp.Pages
     {
         private bool _webHandlersAttached;
         private bool _platformActive;
-        protected override bool UsesNativeReader => NativeReaderButton.IsChecked == true;
+        protected override bool UsesNativeReader => NativeReaderButton.IsChecked != true;
         protected override Task<bool> TryUpdateNativeStylesAsync(ArticleContent content)
             => UsesNativeReader ? NativeReader.TryUpdateStylesAsync(content) : Task.FromResult(false);
 
         public ArticleViewerPage()
         {
             this.InitializeComponent();
-            NativeReaderButton.IsChecked = AppSettings.UseNativeReaderByDefault;
+            NativeReaderButton.IsChecked = !AppSettings.UseNativeReaderByDefault;
             UpdateReaderVisibility();
         }
 
         private void UpdateReaderVisibility()
         {
             WikiViewer.Uwp.Controls.ReaderModeControl.Update(NativeReaderButton);
-            NativeReader.Visibility = NativeReaderButton.IsChecked == true ? Windows.UI.Xaml.Visibility.Visible : Windows.UI.Xaml.Visibility.Collapsed;
-            ArticleDisplayWebView.Visibility = NativeReaderButton.IsChecked == true ? Windows.UI.Xaml.Visibility.Collapsed : Windows.UI.Xaml.Visibility.Visible;
+            bool native = UsesNativeReader;
+            NativeReader.Visibility = native ? Windows.UI.Xaml.Visibility.Visible : Windows.UI.Xaml.Visibility.Collapsed;
+            ArticleDisplayWebView.Visibility = native ? Windows.UI.Xaml.Visibility.Collapsed : Windows.UI.Xaml.Visibility.Visible;
         }
 
         private void NativeReaderButton_Click(object sender, Windows.UI.Xaml.RoutedEventArgs e)
@@ -63,7 +64,7 @@ namespace WikiViewer.Uwp.Pages
             {
                 System.Diagnostics.Debug.WriteLine("Native reader fallback: " + ex.Message);
                 NativeReader.ClearArticle();
-                NativeReaderButton.IsChecked = false;
+                NativeReaderButton.IsChecked = true;
                 UpdateReaderVisibility();
                 return false;
             }
@@ -107,6 +108,8 @@ namespace WikiViewer.Uwp.Pages
 
         protected override async Task DisplayProcessedHtmlAsync(string html)
         {
+            NativeReader.Visibility = Windows.UI.Xaml.Visibility.Collapsed;
+            ArticleDisplayWebView.Visibility = Windows.UI.Xaml.Visibility.Visible;
             await InitializeBrowserAsync();
             if (!_platformActive) return;
 

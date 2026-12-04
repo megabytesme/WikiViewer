@@ -113,7 +113,7 @@ namespace WikiViewer.Core
 
         public static bool UseNativeReaderByDefault
         {
-            get => SettingsProvider.GetValue(NativeReaderDefaultKey, false);
+            get => SettingsProvider.GetValue(NativeReaderDefaultKey, true);
             set => SettingsProvider.SetValue(NativeReaderDefaultKey, value);
         }
 
