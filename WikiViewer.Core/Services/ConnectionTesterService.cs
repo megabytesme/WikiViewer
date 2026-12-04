@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Threading.Tasks;
 using WikiViewer.Core.Enums;
 using WikiViewer.Core.Interfaces;
+using WikiViewer.Core.Models;
 
 namespace WikiViewer.Core.Services
 {
