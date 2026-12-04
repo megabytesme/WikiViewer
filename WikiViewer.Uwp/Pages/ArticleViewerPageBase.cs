@@ -709,93 +709,91 @@ namespace WikiViewer.Uwp.Pages
 
             try
             {
-                using (var worker = SessionManager.GetAnonymousWorkerForWiki(_pageWikiContext))
+                var worker = SessionManager.GetAnonymousWorkerForWiki(_pageWikiContext);
+                await worker.InitializeAsync(_pageWikiContext.BaseUrl);
+                var apiUrl =
+                    $"{_pageWikiContext.ApiEndpoint}?action=query&meta=userinfo&uiprop=rights|groups&prop=info&inprop=protection&titles={Uri.EscapeDataString(_pageTitleToFetch)}&format=json";
+                Debug.WriteLine($"[EditCheck] API URL: {apiUrl}");
+                var json = await worker.GetJsonFromApiAsync(apiUrl);
+                Debug.WriteLine($"[EditCheck] JSON length: {json?.Length ?? 0}");
+
+                if (string.IsNullOrEmpty(json))
                 {
-                    await worker.InitializeAsync(_pageWikiContext.BaseUrl);
-                    var apiUrl =
-                        $"{_pageWikiContext.ApiEndpoint}?action=query&meta=userinfo&uiprop=rights|groups&prop=info&inprop=protection&titles={Uri.EscapeDataString(_pageTitleToFetch)}&format=json";
-                    Debug.WriteLine($"[EditCheck] API URL: {apiUrl}");
-                    var json = await worker.GetJsonFromApiAsync(apiUrl);
-                    Debug.WriteLine($"[EditCheck] JSON length: {json?.Length ?? 0}");
-
-                    if (string.IsNullOrEmpty(json))
-                    {
-                        throw new InvalidOperationException(
-                            "Received an empty or null response from the API."
-                        );
-                    }
-
-                    var result = JObject.Parse(json);
-                    var rightsToken = result?["query"]?["userinfo"]?["rights"] as JArray;
-                    var rights = rightsToken?.Select(r => (string)r).ToList() ?? new List<string>();
-
-                    Debug.WriteLine(
-                        $"[EditCheck] Rights: {(rights.Any() ? string.Join(", ", rights) : "(none)")}"
+                    throw new InvalidOperationException(
+                        "Received an empty or null response from the API."
                     );
-                    bool canEdit = rights.Contains("edit");
-                    Debug.WriteLine($"[EditCheck] Has 'edit' right: {canEdit}");
+                }
 
-                    var pagesObj = result?["query"]?["pages"] as JObject;
-                    var page = pagesObj?.Properties().FirstOrDefault()?.Value as JObject;
+                var result = JObject.Parse(json);
+                var rightsToken = result?["query"]?["userinfo"]?["rights"] as JArray;
+                var rights = rightsToken?.Select(r => (string)r).ToList() ?? new List<string>();
 
-                    if (
-                        page != null
-                        && page.TryGetValue("protection", out var protectionToken)
-                        && protectionToken is JArray protection
-                    )
+                Debug.WriteLine(
+                    $"[EditCheck] Rights: {(rights.Any() ? string.Join(", ", rights) : "(none)")}"
+                );
+                bool canEdit = rights.Contains("edit");
+                Debug.WriteLine($"[EditCheck] Has 'edit' right: {canEdit}");
+
+                var pagesObj = result?["query"]?["pages"] as JObject;
+                var page = pagesObj?.Properties().FirstOrDefault()?.Value as JObject;
+
+                if (
+                    page != null
+                    && page.TryGetValue("protection", out var protectionToken)
+                    && protectionToken is JArray protection
+                )
+                {
+                    Debug.WriteLine($"[EditCheck] Raw protection JSON: {protection}");
+                    var editProt = protection.FirstOrDefault(p => (string)p["type"] == "edit");
+                    if (editProt != null)
                     {
-                        Debug.WriteLine($"[EditCheck] Raw protection JSON: {protection}");
-                        var editProt = protection.FirstOrDefault(p => (string)p["type"] == "edit");
-                        if (editProt != null)
+                        var level = (string)editProt["level"];
+                        Debug.WriteLine($"[EditCheck] Edit restriction level: {level}");
+
+                        var groupsToken = result?["query"]?["userinfo"]?["groups"] as JArray;
+                        var groups =
+                            groupsToken?.Select(g => (string)g).ToList() ?? new List<string>();
+
+                        Debug.WriteLine(
+                            $"[EditCheck] Groups: {(groups.Any() ? string.Join(", ", groups) : "(none)")}"
+                        );
+                        if (!groups.Contains(level))
                         {
-                            var level = (string)editProt["level"];
-                            Debug.WriteLine($"[EditCheck] Edit restriction level: {level}");
-
-                            var groupsToken = result?["query"]?["userinfo"]?["groups"] as JArray;
-                            var groups =
-                                groupsToken?.Select(g => (string)g).ToList() ?? new List<string>();
-
                             Debug.WriteLine(
-                                $"[EditCheck] Groups: {(groups.Any() ? string.Join(", ", groups) : "(none)")}"
+                                "[EditCheck] User does not meet restriction level - disabling edit."
                             );
-                            if (!groups.Contains(level))
-                            {
-                                Debug.WriteLine(
-                                    "[EditCheck] User does not meet restriction level - disabling edit."
-                                );
-                                canEdit = false;
-                            }
-                            else
-                            {
-                                Debug.WriteLine("[EditCheck] User meets restriction level.");
-                            }
+                            canEdit = false;
                         }
                         else
                         {
-                            Debug.WriteLine("[EditCheck] No edit-specific protection found.");
+                            Debug.WriteLine("[EditCheck] User meets restriction level.");
                         }
                     }
                     else
                     {
-                        Debug.WriteLine("[EditCheck] No protection array present in API response.");
+                        Debug.WriteLine("[EditCheck] No edit-specific protection found.");
                     }
-
-                    await Dispatcher.RunAsync(
-                        Windows.UI.Core.CoreDispatcherPriority.Normal,
-                        () =>
-                        {
-                            if (requestVersion != _articleRequestVersion) return;
-                            EditAppBarButton.Visibility = canEdit
-                                ? Visibility.Visible
-                                : Visibility.Collapsed;
-                            EditAppBarButton.IsEnabled = canEdit;
-                            Debug.WriteLine(
-                                $"[EditCheck] Edit button Visibility set to {EditAppBarButton.Visibility}, IsEnabled set to {canEdit}"
-                            );
-                        }
-                    );
-                    Debug.WriteLine("[EditCheck] Completed successfully.");
                 }
+                else
+                {
+                    Debug.WriteLine("[EditCheck] No protection array present in API response.");
+                }
+
+                await Dispatcher.RunAsync(
+                    Windows.UI.Core.CoreDispatcherPriority.Normal,
+                    () =>
+                    {
+                        if (requestVersion != _articleRequestVersion) return;
+                        EditAppBarButton.Visibility = canEdit
+                            ? Visibility.Visible
+                            : Visibility.Collapsed;
+                        EditAppBarButton.IsEnabled = canEdit;
+                        Debug.WriteLine(
+                            $"[EditCheck] Edit button Visibility set to {EditAppBarButton.Visibility}, IsEnabled set to {canEdit}"
+                        );
+                    }
+                );
+                Debug.WriteLine("[EditCheck] Completed successfully.");
             }
             catch (Exception ex)
             {
@@ -884,7 +882,7 @@ namespace WikiViewer.Uwp.Pages
 
         private async Task<ImageMetadata> FetchImageMetadataFromApiAsync(string filePageTitle)
         {
-            using (var worker = SessionManager.GetAnonymousWorkerForWiki(_pageWikiContext))
+            var worker = SessionManager.GetAnonymousWorkerForWiki(_pageWikiContext);
             {
                 await worker.InitializeAsync(_pageWikiContext.BaseUrl);
                 string fullFileTitle = filePageTitle;
