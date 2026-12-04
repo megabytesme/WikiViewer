@@ -18,9 +18,9 @@ namespace WikiViewer.Uwp.Services
         public static bool RequiresRestart { get; private set; }
         public static AppAppearance Current { get; private set; }
         public static bool UseWindows10Controls => Current != AppAppearance.Windows11SunValley;
-        public static double ControlRadius => Current == AppAppearance.Windows10 ? 0 : Current == AppAppearance.Windows10Fluent ? 2 : 4;
-        public static double OverlayRadius => Current == AppAppearance.Windows10 ? 0 : Current == AppAppearance.Windows10Fluent ? 2 : 8;
-        public static double CardRadius => Current == AppAppearance.Windows10 ? 0 : Current == AppAppearance.Windows10Fluent ? 2 : 8;
+        public static double ControlRadius => Current == AppAppearance.Windows11SunValley ? 4 : 0;
+        public static double OverlayRadius => Current == AppAppearance.Windows11SunValley ? 8 : 0;
+        public static double CardRadius => Current == AppAppearance.Windows11SunValley ? 8 : 0;
         public static bool UseAcrylicSurfaces { get; private set; }
         public static event EventHandler AppearanceChanged;
 

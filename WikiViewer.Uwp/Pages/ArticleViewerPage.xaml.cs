@@ -46,7 +46,7 @@ namespace WikiViewer.Uwp.Pages
 
         protected override async Task<bool> TryDisplayNativeArticleAsync(ArticleContent content)
         {
-            if (NativeReaderButton.IsChecked != true) return false;
+            if (!UsesNativeReader) return false;
             try
             {
             var wiki = _pageWikiContext;
@@ -196,6 +196,7 @@ namespace WikiViewer.Uwp.Pages
         protected override void InitializePlatformControls()
         {
             _platformActive = true;
+            AppearanceService.AppearanceChanged += OnAppearanceChanged;
             if (AppSettings.IsCustomThemingEnabled)
             {
                 Environment.SetEnvironmentVariable("WEBVIEW2_DEFAULT_BACKGROUND_COLOR", "00FFFFFF");
@@ -211,12 +212,23 @@ namespace WikiViewer.Uwp.Pages
         {
             _platformActive = false;
             _webHandlersAttached = false;
+            AppearanceService.AppearanceChanged -= OnAppearanceChanged;
             NativeReader.ClearArticle();
             if (ArticleDisplayWebView?.IsReady == true)
                 ArticleDisplayWebView.NavigationStarting -=
                     ArticleDisplayWebView_NavigationStarting;
             ArticleDisplayWebView?.Close();
             VerificationWebView?.Close();
+        }
+
+        private async void OnAppearanceChanged(object sender, EventArgs e)
+        {
+            if (!_platformActive || UsesNativeReader || ArticleDisplayWebView?.IsReady != true) return;
+            string css = await ThemeManager.GetThemeCssAsync();
+            string escapedCss = JsonConvert.ToString(css);
+            string script =
+                $@"var styleElement = document.getElementById('custom-theme-style'); if (styleElement) {{ styleElement.innerHTML = {escapedCss}; }}";
+            await ExecuteScriptInWebViewAsync(script);
         }
 
         private async Task InitializeBrowserAsync()

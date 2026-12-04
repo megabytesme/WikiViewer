@@ -2375,6 +2375,11 @@ namespace WikiViewer.Core.Services
                 );
             }
 
+            if (WikiViewer.Uwp.Services.AppearanceService.Current != WikiViewer.Core.AppAppearance.Windows11SunValley)
+            {
+                content += "\n*, *::before, *::after { border-radius: 0 !important; }\n";
+            }
+
             return content;
         }
 
