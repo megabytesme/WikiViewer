@@ -72,6 +72,7 @@ namespace WikiViewer.Uwp.Pages
         public SettingsPageBase()
         {
             this.Loaded += OnLoaded;
+            this.Loaded += OnSettingsLoaded;
             this.Unloaded += OnUnloaded;
         }
 
@@ -397,6 +398,42 @@ namespace WikiViewer.Uwp.Pages
             await MediaCacheService.ClearMappingsAsync();
             await UpdateCacheSizeAsync();
             button.IsEnabled = true;
+        }
+
+        private async void OnSettingsLoaded(object sender, RoutedEventArgs e)
+        {
+            this.Loaded -= OnSettingsLoaded;
+            if (!Windows.Foundation.Metadata.ApiInformation.IsApiContractPresent("Windows.ApplicationModel.FullTrustAppContract", 1) ||
+                AnalyticsInfo.VersionInfo.DeviceFamily != "Windows.Desktop")
+            {
+                return;
+            }
+
+            if (!(this.FindName("McpCompanionCard") is FrameworkElement card))
+                return;
+
+            foreach (string folderName in new[] { "WikiViewer.Mcp", "Mcp" })
+            {
+                var folder = await Package.Current.InstalledLocation.TryGetItemAsync(folderName) as StorageFolder;
+                if (folder != null && await folder.TryGetItemAsync("WikiViewer.Mcp.exe") is StorageFile)
+                {
+                    card.Visibility = Visibility.Visible;
+                    return;
+                }
+            }
+        }
+
+        protected async void CopyMcpConfiguration_Click(object sender, RoutedEventArgs e)
+        {
+            const string configuration = "{\n  \"mcpServers\": {\n    \"wiki-viewer\": { \"command\": \"wiki-viewer-mcp.exe\" }\n  }\n}";
+            var data = new Windows.ApplicationModel.DataTransfer.DataPackage();
+            data.SetText(configuration);
+            Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(data);
+            await TipService.ShowNoticeAsync(
+                this,
+                "MCP configuration copied",
+                "Paste it into your MCP client's settings."
+            );
         }
 
         private bool _aboutOpen;

@@ -184,6 +184,14 @@
                     </layout:SpacedPanel>
                 </Border>
 
+                <Border x:Name="McpCompanionCard" Visibility="Collapsed" appearance:AppearanceSurface.ResourceKey="CardBackgroundFillColorDefaultBrush" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="{ThemeResource CardCornerRadius}" Padding="16">
+                    <layout:SpacedPanel Spacing="8">
+                        <TextBlock Text="MCP Companion" Style="{ThemeResource SubtitleTextBlockStyle}"/>
+                        <TextBlock Text="Expose configured wikis, favourites, and cached articles to local MCP clients via wiki-viewer-mcp.exe." TextWrapping="Wrap" Opacity="0.7"/>
+                        <Button Content="Copy MCP Configuration" Click="CopyMcpConfiguration_Click"/>
+                    </layout:SpacedPanel>
+                </Border>
+
                 <Border appearance:AppearanceSurface.ResourceKey="CardBackgroundFillColorDefaultBrush" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="{ThemeResource CardCornerRadius}" Padding="16">
                     <layout:SpacedPanel Spacing="12">
                         <TextBlock Text="About" Style="{ThemeResource SubtitleTextBlockStyle}"/>
