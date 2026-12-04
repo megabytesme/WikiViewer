@@ -37,7 +37,11 @@
             </AppBarButton>
             <AppBarButton x:Name="EditButton" Icon="Edit" Label="Edit" Click="EditButton_Click" Visibility="Collapsed"/>
             <AppBarButton x:Name="FavoriteButton" Icon="Favorite" Label="Add to Favourites" Click="FavoriteButton_Click"/>
-            <AppBarButton x:Name="ShareButton" Icon="Share" Label="Share" Click="ShareButton_Click"/>
+            <AppBarButton x:Name="ShareButton" Label="Share" Click="ShareButton_Click">
+                <AppBarButton.Icon>
+                    <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE72D;"/>
+                </AppBarButton.Icon>
+            </AppBarButton>
             <AppBarButton x:Name="ReloadPageButton" Icon="Refresh" Label="Reload page" Click="ReloadPageButton_Click"/>
             <AppBarButton x:Name="RefreshButton" Icon="Refresh" Label="Refresh Theme" Click="RefreshButton_Click"/>
             <CommandBar.SecondaryCommands>
