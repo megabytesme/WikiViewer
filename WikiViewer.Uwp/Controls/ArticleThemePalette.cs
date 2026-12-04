@@ -23,7 +23,9 @@ namespace WikiViewer.Uwp.Controls
 
         public void Update(FrameworkElement owner, bool highContrast, UISettings settings)
         {
-            bool dark = owner.ActualTheme == ElementTheme.Dark;
+            bool dark = Application.Current.RequestedTheme == ApplicationTheme.Dark;
+            if (Windows.Foundation.Metadata.ApiInformation.IsPropertyPresent("Windows.UI.Xaml.FrameworkElement", "ActualTheme"))
+                dark = IsDarkTheme(owner);
             _colors = new ArticleThemeColors(dark) { HighContrast = highContrast };
             if (highContrast)
             {
@@ -82,6 +84,9 @@ namespace WikiViewer.Uwp.Controls
             image.SizeChanged += (s, e) => ArticleSurfaceTheme.ClipImage(image);
             ArticleSurfaceTheme.ClipImage(image);
         }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static bool IsDarkTheme(FrameworkElement owner) => owner.ActualTheme == ElementTheme.Dark;
 
         public void Clear() { _brushes.Clear(); _surfaces.Clear(); _borders.Clear(); _images.Clear(); }
         private static uint Argb(Color color) => ((uint)color.A << 24) | ((uint)color.R << 16) | ((uint)color.G << 8) | color.B;
