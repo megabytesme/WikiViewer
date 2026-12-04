@@ -426,7 +426,7 @@ namespace WikiViewer.Uwp.Pages
                     : Visibility.Collapsed;
         }
 
-        private async Task ShowCloudflareDialogAsync()
+        private async System.Threading.Tasks.Task ShowCloudflareDialogAsync()
         {
             try
             {
