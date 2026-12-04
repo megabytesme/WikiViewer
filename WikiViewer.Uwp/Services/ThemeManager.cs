@@ -2342,17 +2342,15 @@ namespace WikiViewer.Core.Services
 
         public static async Task<string> GetThemeCssAsync()
         {
+            const string hideScrollbarCss = "\nhtml, body { -ms-overflow-style: none !important; scrollbar-width: none !important; }\n::-webkit-scrollbar { display: none !important; }\n";
             if (AppSettings.ViewerMode == ViewerMode.WebViewClassic)
             {
-#if UWP_1809
                 return @"
                 html, body {
-                padding-top: 25px !important;
-                padding-bottom: 25px !important;
-                box-sizing: border-box !important;
-                }";
-#endif
-                return "";
+                    padding-top: 56px !important;
+                    padding-bottom: 56px !important;
+                    box-sizing: border-box !important;
+                }" + hideScrollbarCss;
             }
 
             var file = await GetThemeFileAsync();
@@ -2380,7 +2378,7 @@ namespace WikiViewer.Core.Services
                 content += "\n*, *::before, *::after { border-radius: 0 !important; }\n";
             }
 
-            return content;
+            return content + hideScrollbarCss;
         }
 
         public static async Task ResetThemeToDefaultAsync()

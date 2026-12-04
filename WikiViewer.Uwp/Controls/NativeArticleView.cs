@@ -61,15 +61,38 @@ namespace WikiViewer.Uwp.Controls
         private bool _interacted;
         public bool CanUpdateLayout => !_interacted && (_sections != null ? (FindScrollViewer(_sections)?.VerticalOffset ?? 0) < 1 : _scroll.VerticalOffset < 1);
         private Uri _pageUri;
-        private readonly ScrollViewer _scroll = new ScrollViewer { HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        private readonly ScrollViewer _scroll = new ScrollViewer { HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden };
+        public event EventHandler ScrollMetricsChanged;
         public Thickness ContentMargin { get => _root.Margin; set => _root.Margin = value; }
         public string UnsupportedContentMessage { get; set; } = "Some content is available in Web view. Use the reader button to switch views.";
+
+        public void GetScrollMetrics(out double offset, out double scrollable, out double viewport)
+        {
+            var viewer = _sections != null ? FindScrollViewer(_sections) : _scroll;
+            if (viewer == null)
+            {
+                offset = 0; scrollable = 0; viewport = 0;
+                return;
+            }
+            offset = viewer.VerticalOffset;
+            scrollable = Math.Max(0, viewer.ScrollableHeight);
+            viewport = Math.Max(0, viewer.ViewportHeight);
+        }
+
+        public void ScrollToOffset(double offset)
+        {
+            var viewer = _sections != null ? FindScrollViewer(_sections) : _scroll;
+            viewer?.ChangeView(null, offset, null, true);
+        }
 
         public NativeArticleView()
         {
             AddHandler(UIElement.PointerPressedEvent, new Windows.UI.Xaml.Input.PointerEventHandler((s, e) => _interacted = true), true);
             KeyDown += (s, e) => _interacted = true;
             _scroll.Content = _root;
+            _scroll.ViewChanged += (s, e) => ScrollMetricsChanged?.Invoke(this, EventArgs.Empty);
+            _scroll.SizeChanged += (s, e) => ScrollMetricsChanged?.Invoke(this, EventArgs.Empty);
+            _root.SizeChanged += (s, e) => ScrollMetricsChanged?.Invoke(this, EventArgs.Empty);
             Content = _scroll;
             Loaded += (s, e) =>
             {
@@ -320,6 +343,18 @@ namespace WikiViewer.Uwp.Controls
             foreach (var section in sections) foreach (string id in section.Anchors) if (!_anchorSections.ContainsKey(id)) _anchorSections[id] = section;
             _sections = new ListView { SelectionMode = ListViewSelectionMode.None, IsItemClickEnabled = false,
                 HorizontalContentAlignment = HorizontalAlignment.Stretch, IsTabStop = false };
+            ScrollViewer.SetVerticalScrollBarVisibility(_sections, ScrollBarVisibility.Hidden);
+            _sections.Loaded += (s, e) =>
+            {
+                var viewer = FindScrollViewer(_sections);
+                if (viewer != null)
+                {
+                    viewer.VerticalScrollBarVisibility = ScrollBarVisibility.Hidden;
+                    viewer.ViewChanged += (vs, ve) => ScrollMetricsChanged?.Invoke(this, EventArgs.Empty);
+                    viewer.SizeChanged += (vs, ve) => ScrollMetricsChanged?.Invoke(this, EventArgs.Empty);
+                }
+                ScrollMetricsChanged?.Invoke(this, EventArgs.Empty);
+            };
             Windows.UI.Xaml.Automation.AutomationProperties.SetAutomationId(_sections, "ArticleSections");
             Windows.UI.Xaml.Automation.AutomationProperties.SetName(_sections, "Article sections");
             _sections.ItemsPanel = (ItemsPanelTemplate)XamlReader.Load("<ItemsPanelTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'><ItemsStackPanel/></ItemsPanelTemplate>");

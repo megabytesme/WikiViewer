@@ -18,6 +18,8 @@ namespace WikiViewer.Uwp.Pages
         private bool _webHandlersAttached;
         private bool _platformActive;
         private ViewerMode _viewerMode;
+        private Windows.UI.Xaml.DispatcherTimer _webScrollSyncTimer;
+        private bool _updatingScrollBar;
         protected override bool UsesNativeReader => _viewerMode == ViewerMode.WikiText;
         protected override Task<bool> TryUpdateNativeStylesAsync(ArticleContent content)
             => UsesNativeReader ? NativeReader.TryUpdateStylesAsync(content) : Task.FromResult(false);
@@ -26,7 +28,73 @@ namespace WikiViewer.Uwp.Pages
         {
             this.InitializeComponent();
             _viewerMode = AppSettings.ViewerMode;
+            NativeReader.ScrollMetricsChanged += (s, e) => UpdateScrollBarFromNative();
+            _webScrollSyncTimer = new Windows.UI.Xaml.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
+            _webScrollSyncTimer.Tick += async (s, e) => await UpdateScrollBarFromWebViewAsync();
             UpdateReaderVisibility();
+        }
+
+        private void UpdateScrollBarFromNative()
+        {
+            if (!UsesNativeReader || _updatingScrollBar) return;
+            NativeReader.GetScrollMetrics(out double offset, out double scrollable, out double viewport);
+            ApplyScrollBarMetrics(offset, scrollable, viewport);
+        }
+
+        private async Task UpdateScrollBarFromWebViewAsync()
+        {
+            if (!_platformActive || UsesNativeReader || _updatingScrollBar || ArticleDisplayWebView?.IsReady != true) return;
+            try
+            {
+                string raw = await ArticleDisplayWebView.ExecuteScriptAsync(
+                    "(function(){var d=document.documentElement,b=document.body;var sh=Math.max(d?d.scrollHeight:0,b?b.scrollHeight:0);var ih=window.innerHeight||0;var y=window.pageYOffset||(d?d.scrollTop:0)||0;return y+','+Math.max(0,sh-ih)+','+ih;})()");
+                if (string.IsNullOrEmpty(raw)) return;
+                raw = raw.Trim('"');
+                var parts = raw.Split(',');
+                if (parts.Length == 3
+                    && double.TryParse(parts[0], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double offset)
+                    && double.TryParse(parts[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double scrollable)
+                    && double.TryParse(parts[2], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double viewport))
+                {
+                    ApplyScrollBarMetrics(offset, scrollable, viewport);
+                }
+            }
+            catch (Exception) { }
+        }
+
+        private void ApplyScrollBarMetrics(double offset, double scrollable, double viewport)
+        {
+            _updatingScrollBar = true;
+            try
+            {
+                if (scrollable <= 1)
+                {
+                    ArticleScrollBar.Visibility = Windows.UI.Xaml.Visibility.Collapsed;
+                    return;
+                }
+                ArticleScrollBar.Minimum = 0;
+                ArticleScrollBar.Maximum = scrollable;
+                ArticleScrollBar.ViewportSize = Math.Max(1, viewport);
+                ArticleScrollBar.SmallChange = 48;
+                ArticleScrollBar.LargeChange = Math.Max(48, viewport * 0.9);
+                ArticleScrollBar.Value = Math.Max(0, Math.Min(scrollable, offset));
+                ArticleScrollBar.Visibility = Windows.UI.Xaml.Visibility.Visible;
+            }
+            finally { _updatingScrollBar = false; }
+        }
+
+        private async void ArticleScrollBar_Scroll(object sender, Windows.UI.Xaml.Controls.Primitives.ScrollEventArgs e)
+        {
+            if (_updatingScrollBar) return;
+            if (UsesNativeReader)
+            {
+                NativeReader.ScrollToOffset(e.NewValue);
+            }
+            else if (ArticleDisplayWebView?.IsReady == true)
+            {
+                string y = e.NewValue.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                await ArticleDisplayWebView.ExecuteScriptAsync($"window.scrollTo(0, {y});");
+            }
         }
 
         private void UpdateReaderVisibility()
@@ -39,6 +107,15 @@ namespace WikiViewer.Uwp.Pages
             NativeReader.Visibility = native ? Windows.UI.Xaml.Visibility.Visible : Windows.UI.Xaml.Visibility.Collapsed;
             ArticleDisplayWebView.Visibility = native ? Windows.UI.Xaml.Visibility.Collapsed : Windows.UI.Xaml.Visibility.Visible;
             ArticleDisplayWebView.UpdateBackgroundColor(_viewerMode != ViewerMode.WebViewClassic);
+            if (native)
+            {
+                _webScrollSyncTimer?.Stop();
+                UpdateScrollBarFromNative();
+            }
+            else
+            {
+                _webScrollSyncTimer?.Start();
+            }
         }
 
         private void ViewerModeItem_Click(object sender, Windows.UI.Xaml.RoutedEventArgs e)
@@ -223,6 +300,7 @@ namespace WikiViewer.Uwp.Pages
         {
             _platformActive = false;
             _webHandlersAttached = false;
+            _webScrollSyncTimer?.Stop();
             AppearanceService.AppearanceChanged -= OnAppearanceChanged;
             NativeReader.ClearArticle();
             if (ArticleDisplayWebView?.IsReady == true)
