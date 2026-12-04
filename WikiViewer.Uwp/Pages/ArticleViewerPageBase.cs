@@ -520,7 +520,7 @@ namespace WikiViewer.Uwp.Pages
                 LoadingTextBlock.Text = "A Cloudflare security check is preventing access.";
                 try
                 {
-                    var panel = new StackPanel { Spacing = 8 };
+                    var panel = new WikiViewer.Uwp.Controls.SpacedPanel { Spacing = 8 };
                     panel.Children.Add(new TextBlock
                     {
                         Text = "This site uses Cloudflare or a security check that could not be completed automatically.\n\nGo to Settings -> Connection & Proxy to configure WikiFlareResolver, or switch this wiki's connection method to WikiFlareResolver.",

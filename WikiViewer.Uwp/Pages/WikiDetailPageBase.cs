@@ -428,9 +428,10 @@ namespace WikiViewer.Uwp.Pages
 
         private async System.Threading.Tasks.Task ShowCloudflareDialogAsync()
         {
+            LoadingOverlayControl.Visibility = Visibility.Collapsed;
             try
             {
-                var panel = new StackPanel { Spacing = 8 };
+                var panel = new WikiViewer.Uwp.Controls.SpacedPanel { Spacing = 8 };
                 panel.Children.Add(new TextBlock
                 {
                     Text = "This wiki uses Cloudflare or a browser security check. On Windows 11/10 with WebView2, select WebView to complete verification interactively. On Windows 10 Mobile or for automated access, configure WikiFlareResolver in Settings -> Connection & Proxy.",
