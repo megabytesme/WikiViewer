@@ -19,7 +19,7 @@
     <Grid>
         <reader:WikiBrowser x:Name="ArticleDisplayWebView"/>
         <reader:NativeArticleView x:Name="NativeReader" Visibility="Collapsed"/>
-        <ScrollBar x:Name="ArticleScrollBar" Orientation="Vertical" HorizontalAlignment="Right" VerticalAlignment="Stretch" Margin="0,52,0,48" Visibility="Collapsed" Scroll="ArticleScrollBar_Scroll"/>
+        <ScrollBar x:Name="ArticleScrollBar" Orientation="Vertical" IndicatorMode="MouseIndicator" HorizontalAlignment="Right" VerticalAlignment="Stretch" Margin="0,44,0,48" Visibility="Collapsed" Scroll="ArticleScrollBar_Scroll"/>
         <Grid x:Name="TitleBarBackground" VerticalAlignment="Top" Style="{StaticResource PageTitleBarGridStyle}">
             <TextBlock x:Name="ArticleTitle" Style="{StaticResource PageTitleBarTextStyle}" TextWrapping="Wrap"/>
         </Grid>

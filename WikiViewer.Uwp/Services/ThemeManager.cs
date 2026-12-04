@@ -2347,8 +2347,8 @@ namespace WikiViewer.Core.Services
             {
                 return @"
                 html, body {
-                    padding-top: 56px !important;
-                    padding-bottom: 56px !important;
+                    padding-top: 24px !important;
+                    padding-bottom: 24px !important;
                     box-sizing: border-box !important;
                 }" + hideScrollbarCss;
             }

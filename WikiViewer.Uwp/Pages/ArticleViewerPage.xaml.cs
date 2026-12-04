@@ -138,7 +138,7 @@ namespace WikiViewer.Uwp.Pages
             try
             {
             var wiki = _pageWikiContext;
-            return await NativeReader.ShowArticleAsync(content, new Uri(wiki.GetWikiPageUrl(_pageTitleToFetch)), async uri =>
+            bool shown = await NativeReader.ShowArticleAsync(content, new Uri(wiki.GetWikiPageUrl(_pageTitleToFetch)), async uri =>
             {
                 var target = WikiManager.GetWikiByHost(uri.Host);
                 string prefix = "/" + (target?.ArticlePath ?? "").Trim('/');
@@ -147,6 +147,8 @@ namespace WikiViewer.Uwp.Pages
                     HandleValidPageNavigation(uri.AbsolutePath.Substring(prefix.Length), target, uri);
                 else await ShowWikiDetectionPromptAsync(uri);
             }, (url, token) => MediaCacheService.GetLocalUriAsync(url, wiki, cancellationToken: token));
+            UpdateScrollBarFromNative();
+            return shown;
             }
             catch (Exception ex)
             {
@@ -202,6 +204,7 @@ namespace WikiViewer.Uwp.Pages
             if (!_platformActive) return;
 
             await ArticleDisplayWebView.ShowArticleHtmlAsync(html, GetVirtualHostName());
+            await UpdateScrollBarFromWebViewAsync();
         }
 
         protected override async void ShowVerificationPanel(string url)
