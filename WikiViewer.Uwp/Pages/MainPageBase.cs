@@ -144,7 +144,7 @@ namespace WikiViewer.Uwp.Pages
                             return SessionManager.PerformSingleLoginAsync(e.Wiki);
                         };
 
-#if UWP_1809
+#if MODERN_WEBVIEW
                         ShowVerificationRequiredBar(e.Wiki);
 #else
                         await ShowDialogAsync(

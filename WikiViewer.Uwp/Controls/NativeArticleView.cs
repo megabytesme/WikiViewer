@@ -88,11 +88,25 @@ namespace WikiViewer.Uwp.Controls
                 WikiViewer.Uwp.Services.AppearanceService.AppearanceChanged -= OnAppearanceChanged;
                 ClearArticle();
             };
-#if UWP_1809
-            ActualThemeChanged += (s, e) => UpdatePalette();
-#endif
+            if (Windows.Foundation.Metadata.ApiInformation.IsEventPresent("Windows.UI.Xaml.FrameworkElement", "ActualThemeChanged"))
+            {
+                SubscribeActualThemeChanged();
+            }
             _root.SizeChanged += (s, e) => { foreach (var image in _images.ToArray()) LimitImageWidth(image); };
             SizeChanged += (s, e) => { foreach (var image in _images.ToArray()) LimitImageWidth(image); };
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private void SubscribeActualThemeChanged()
+        {
+            ActualThemeChanged += (s, e) => UpdatePalette();
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static void BringAnchorIntoView(FrameworkElement anchor)
+        {
+            // Let the virtualizing list resolve its content coordinates after realization.
+            anchor.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = false, VerticalAlignmentRatio = 0 });
         }
 
         private void UpdatePalette()
@@ -884,13 +898,15 @@ namespace WikiViewer.Uwp.Controls
                         if (version != _version || _sections == null) return;
                         if (_anchors.TryGetValue(id, out anchor))
                         {
-#if UWP_1809
-                            // Let the virtualizing list resolve its content coordinates after realization.
-                            anchor.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = false, VerticalAlignmentRatio = 0 });
-#else
-                            var viewer = FindScrollViewer(_sections);
-                            if (viewer != null) viewer.ChangeView(null, viewer.VerticalOffset + anchor.TransformToVisual(viewer).TransformPoint(new Point()).Y, null, true);
-#endif
+                            if (Windows.Foundation.Metadata.ApiInformation.IsTypePresent("Windows.UI.Xaml.BringIntoViewOptions"))
+                            {
+                                BringAnchorIntoView(anchor);
+                            }
+                            else
+                            {
+                                var viewer = FindScrollViewer(_sections);
+                                if (viewer != null) viewer.ChangeView(null, viewer.VerticalOffset + anchor.TransformToVisual(viewer).TransformPoint(new Point()).Y, null, true);
+                            }
                         }
                         return;
                     }

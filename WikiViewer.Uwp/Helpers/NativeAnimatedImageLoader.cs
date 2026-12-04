@@ -82,6 +82,25 @@ namespace WikiViewer.Uwp.Helpers
         private static bool IsSvgUri(Uri uri) =>
             uri != null && uri.AbsolutePath.EndsWith(".svg", StringComparison.OrdinalIgnoreCase);
 
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static void SetSvgImageSource(Image image, string uri)
+        {
+            image.Source = new SvgImageSource(new Uri(uri));
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static bool TryGetSvgUriSource(ImageSource source, out Uri uriSource)
+        {
+            if (source is SvgImageSource svg && svg.UriSource != null)
+            {
+                uriSource = svg.UriSource;
+                return true;
+            }
+
+            uriSource = null;
+            return false;
+        }
+
         private static void ReplaceImageWithWebView(FrameworkElement container, WebView webView)
         {
             if (container is Panel panel)
@@ -131,21 +150,23 @@ namespace WikiViewer.Uwp.Helpers
             image.Unloaded += Image_Unloaded;
 
             Log($"SourceUri set to {uri}", state);
-#if UWP_1809
-            if (uri.EndsWith(".svg", StringComparison.OrdinalIgnoreCase))
-                image.Source = new SvgImageSource(new Uri(uri));
-#else
             if (uri.EndsWith(".svg", StringComparison.OrdinalIgnoreCase))
             {
-                var webView = new WebView(WebViewExecutionMode.SeparateThread);
-                WikiViewer.Uwp.Helpers.AnimatedImageLoader.SetSourceObject(
-                    webView,
-                    new NotifyTaskCompletion<string>(Task.FromResult(uri))
-                );
+                if (Windows.Foundation.Metadata.ApiInformation.IsTypePresent("Windows.UI.Xaml.Media.Imaging.SvgImageSource"))
+                {
+                    SetSvgImageSource(image, uri);
+                }
+                else
+                {
+                    var webView = new WebView(WebViewExecutionMode.SeparateThread);
+                    WikiViewer.Uwp.Helpers.AnimatedImageLoader.SetSourceObject(
+                        webView,
+                        new NotifyTaskCompletion<string>(Task.FromResult(uri))
+                    );
 
-                ReplaceImageWithWebView(state.Container, webView);
+                    ReplaceImageWithWebView(state.Container, webView);
+                }
             }
-#endif
             else
                 image.Source = new BitmapImage(new Uri(uri));
 
@@ -268,10 +289,10 @@ namespace WikiViewer.Uwp.Helpers
                 s.ImagePxW = bs.PixelWidth;
                 s.ImagePxH = bs.PixelHeight;
             }
-#if UWP_1809
-            else if (s.Image?.Source is SvgImageSource svg && svg.UriSource != null)
+            else if (Windows.Foundation.Metadata.ApiInformation.IsTypePresent("Windows.UI.Xaml.Media.Imaging.SvgImageSource")
+                && TryGetSvgUriSource(s.Image?.Source, out Uri svgUri))
             {
-                var aspect = await GetSvgAspectRatioAsync(svg.UriSource);
+                var aspect = await GetSvgAspectRatioAsync(svgUri);
                 if (aspect.HasValue)
                 {
                     s.ImagePxH = 500;
@@ -283,7 +304,6 @@ namespace WikiViewer.Uwp.Helpers
                     s.ImagePxH = s.ContainerH > 0 ? s.ContainerH : 200;
                 }
             }
-#else
             else if (IsSvgUri(s.ImageUri))
             {
                 var webView = new WebView(WebViewExecutionMode.SeparateThread);
@@ -297,7 +317,6 @@ namespace WikiViewer.Uwp.Helpers
                 s.ImagePxW = s.ContainerW > 0 ? s.ContainerW : 300;
                 s.ImagePxH = s.ContainerH > 0 ? s.ContainerH : 200;
             }
-#endif
             s.ReadyImage = s.ImagePxW > 0 && s.ImagePxH > 0;
             Log($"ImagePixels Primed (async): px={s.ImagePxW}x{s.ImagePxH}", s);
             MaybeInit(s);

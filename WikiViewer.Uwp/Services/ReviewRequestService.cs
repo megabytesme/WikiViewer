@@ -1,18 +1,17 @@
 using System;
-using Windows.Storage;
-#if UWP_1809
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Threading.Tasks;
+using Windows.Foundation.Metadata;
 using Windows.Services.Store;
+using Windows.Storage;
 using Windows.System;
-#endif
 
 namespace WikiViewer.Uwp.Services
 {
     public static class ReviewRequestService
     {
-#if UWP_1809
-        private static StoreContext _storeContext;
-#endif
-
+        public const string StoreProductId = "9nxgg8m4xf48";
         private static readonly ApplicationDataContainer _localSettings = ApplicationData
             .Current
             .LocalSettings;
@@ -46,12 +45,7 @@ namespace WikiViewer.Uwp.Services
 
         public static void Initialize()
         {
-#if UWP_1809
-            _storeContext =
-                User.GetDefault() != null
-                    ? StoreContext.GetForUser(User.GetDefault())
-                    : StoreContext.GetDefault();
-#endif
+            // StoreContext is resolved on demand when RequestRateAndReviewAppAsync is supported.
         }
 
         public static void IncrementLaunchCount()
@@ -68,18 +62,52 @@ namespace WikiViewer.Uwp.Services
 
         public static async void RequestReview()
         {
-#if UWP_1809
-            if (_storeContext == null)
-                return;
-#endif
+            await RequestReviewAsync();
+        }
+
+        public static async Task<bool> RequestReviewAsync()
+        {
             _localSettings.Values[ReviewRequestShownKey] = true;
-#if UWP_1809
-                await _storeContext.RequestRateAndReviewAppAsync();
-#elif UWP_1507
-            string storeId = "9nxgg8m4xf48";
-            var reviewUri = new Uri($"ms-windows-store://review/?ProductId={storeId}");
-            await Windows.System.Launcher.LaunchUriAsync(reviewUri);
-#endif
+
+            if (ApiInformation.IsMethodPresent("Windows.Services.Store.StoreContext", "RequestRateAndReviewAppAsync"))
+            {
+                try
+                {
+                    if (await TryRequestStoreReviewAsync())
+                    {
+                        return true;
+                    }
+                }
+                catch (COMException) { }
+                catch (Exception) { }
+            }
+
+            try
+            {
+                var reviewUri = new Uri($"ms-windows-store://review/?ProductId={StoreProductId}");
+                return await Launcher.LaunchUriAsync(reviewUri);
+            }
+            catch (COMException) { }
+            catch (Exception) { }
+
+            return false;
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static async Task<bool> TryRequestStoreReviewAsync()
+        {
+            var context =
+                User.GetDefault() != null
+                    ? StoreContext.GetForUser(User.GetDefault())
+                    : StoreContext.GetDefault();
+            if (context == null)
+            {
+                return false;
+            }
+
+            var result = await context.RequestRateAndReviewAppAsync();
+            return result.Status == StoreRateAndReviewStatus.Succeeded
+                || result.Status == StoreRateAndReviewStatus.CanceledByUser;
         }
 
         public static void TryRequestReview()

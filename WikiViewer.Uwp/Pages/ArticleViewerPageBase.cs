@@ -484,7 +484,7 @@ namespace WikiViewer.Uwp.Pages
             {
                 if (requestVersion != _articleRequestVersion) return;
                 if (keepVisible) { _pageStatus = "Saved page · Verification required to refresh"; RefreshPageStatus(); return; }
-#if UWP_1809
+#if MODERN_WEBVIEW
                 ShowVerificationPanel(ex.Url);
 #else
                 ArticleTitleTextBlock.Text = "Unable to load page";

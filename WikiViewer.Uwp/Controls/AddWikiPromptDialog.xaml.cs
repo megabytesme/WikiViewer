@@ -30,11 +30,18 @@ namespace WikiViewer.Uwp.Controls
 
         private void ApplyModernStyling()
         {
-#if UWP_1809
             this.Background = (Brush)
                 Application.Current.Resources["PageTitleBarAcrylicBrush"];
+            if (Windows.Foundation.Metadata.ApiInformation.IsPropertyPresent("Windows.UI.Xaml.Controls.Control", "CornerRadius"))
+            {
+                SetModernCornerRadius();
+            }
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private void SetModernCornerRadius()
+        {
             this.CornerRadius = new CornerRadius(WikiViewer.Uwp.Services.AppearanceService.OverlayRadius);
-#endif
         }
 
         private async Task DetectWikiAsync()

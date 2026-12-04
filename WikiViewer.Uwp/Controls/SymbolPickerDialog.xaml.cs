@@ -25,16 +25,23 @@ namespace WikiViewer.Uwp.Controls
 
         private void SymbolPickerDialog_Loaded(object sender, RoutedEventArgs e)
         {
-#if UWP_1809
-            var scrollViewer =
-                (this.ContentTemplateRoot as FrameworkElement)?.FindName("SymbolGridView")
-                as GridView;
-            if (scrollViewer != null)
+            bool hasCornerRadius = Windows.Foundation.Metadata.ApiInformation.IsPropertyPresent(
+                "Windows.UI.Xaml.Controls.Control",
+                "CornerRadius"
+            );
+
+            if (hasCornerRadius)
             {
-                var parentScrollViewer = VisualTreeHelper.GetParent(scrollViewer) as ScrollViewer;
-                if (parentScrollViewer != null)
+                var scrollViewer =
+                    (this.ContentTemplateRoot as FrameworkElement)?.FindName("SymbolGridView")
+                    as GridView;
+                if (scrollViewer != null)
                 {
-                    parentScrollViewer.CornerRadius = new CornerRadius(WikiViewer.Uwp.Services.AppearanceService.ControlRadius);
+                    var parentScrollViewer = VisualTreeHelper.GetParent(scrollViewer) as ScrollViewer;
+                    if (parentScrollViewer != null)
+                    {
+                        SetControlCornerRadius(parentScrollViewer, WikiViewer.Uwp.Services.AppearanceService.ControlRadius);
+                    }
                 }
             }
 
@@ -49,11 +56,25 @@ namespace WikiViewer.Uwp.Controls
                 new Setter(GridViewItem.BorderThicknessProperty, new Thickness(1))
             );
             itemStyle.Setters.Add(new Setter(GridViewItem.MarginProperty, new Thickness(2)));
-            itemStyle.Setters.Add(
-                new Setter(GridViewItem.CornerRadiusProperty, new CornerRadius(WikiViewer.Uwp.Services.AppearanceService.ControlRadius))
-            );
+            if (hasCornerRadius)
+            {
+                AddGridViewItemCornerRadiusSetter(itemStyle, WikiViewer.Uwp.Services.AppearanceService.ControlRadius);
+            }
             SymbolGridView.ItemContainerStyle = itemStyle;
-#endif
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static void SetControlCornerRadius(Control control, double radius)
+        {
+            control.CornerRadius = new CornerRadius(radius);
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static void AddGridViewItemCornerRadiusSetter(Style itemStyle, double radius)
+        {
+            itemStyle.Setters.Add(
+                new Setter(GridViewItem.CornerRadiusProperty, new CornerRadius(radius))
+            );
         }
 
         private void FilterTextBox_TextChanged(object sender, TextChangedEventArgs e)

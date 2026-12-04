@@ -99,44 +99,49 @@
             DefaultLabelPosition="Right"
             IsDynamicOverflowEnabled="True">
             <CommandBar.Content>
-                <TextBlock Text="Favourites"
-                           Style="{StaticResource PageTitleBarTextStyle}"
-                           VerticalAlignment="Center"
-                           Margin="12,4" />
+                <Grid HorizontalAlignment="Stretch">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="Favourites"
+                               Style="{StaticResource PageTitleBarTextStyle}"
+                               VerticalAlignment="Center"
+                               Margin="12,4" />
+                    <AutoSuggestBox x:Name="SearchBoxControl"
+                            Grid.Column="1"
+                            Width="240"
+                            PlaceholderText="Search favourites..."
+                            TextChanged="SearchBoxControl_TextChanged"
+                            VerticalAlignment="Center"
+                            Margin="0,4,12,4"/>
+                </Grid>
             </CommandBar.Content>
-
-            <AppBarElementContainer>
-                <AutoSuggestBox x:Name="SearchBoxControl"
-                        Width="240"
-                        PlaceholderText="Search favourites..."
-                        TextChanged="SearchBoxControl_TextChanged"
-                        Margin="0,7,0,0"/>
-            </AppBarElementContainer>
         </CommandBar>
         <CommandBar x:Name="BottomCommandBarControl" VerticalAlignment="Bottom" appearance:AppearanceSurface.ResourceKey="PageTitleBarAcrylicBrush" Margin="0,0,0,0">
-            <AppBarElementContainer>
-                <ComboBox x:Name="WikiFilterComboBoxControl"
-                          Width="140"
-                          SelectionChanged="WikiFilterComboBox_SelectionChanged"
-                          Margin="0,6,0,0"
-                          Height="36"                          SelectedItem="0">
-                    <ComboBoxItem Content="All Wikis" Tag=""/>
-                </ComboBox>
-            </AppBarElementContainer>
-
-            <AppBarElementContainer>
-                <ComboBox x:Name="SortComboBoxControl"
-                          Width="140"
-                          SelectionChanged="SortComboBox_SelectionChanged"
-                          Margin="4,6,2,0"
-                          Height="36"
-                          SelectedItem="0">
-                    <ComboBoxItem Content="Title (A–Z)" Tag="TitleAsc"/>
-                    <ComboBoxItem Content="Title (Z–A)" Tag="TitleDesc"/>
-                    <ComboBoxItem Content="Wiki (A–Z)" Tag="WikiAsc"/>
-                    <ComboBoxItem Content="Wiki (Z–A)" Tag="WikiDesc"/>
-                </ComboBox>
-            </AppBarElementContainer>
+            <CommandBar.Content>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+                    <ComboBox x:Name="WikiFilterComboBoxControl"
+                              Width="140"
+                              SelectionChanged="WikiFilterComboBox_SelectionChanged"
+                              Margin="0,6,0,6"
+                              Height="36"
+                              SelectedItem="0">
+                        <ComboBoxItem Content="All Wikis" Tag=""/>
+                    </ComboBox>
+                    <ComboBox x:Name="SortComboBoxControl"
+                              Width="140"
+                              SelectionChanged="SortComboBox_SelectionChanged"
+                              Margin="4,6,2,6"
+                              Height="36"
+                              SelectedItem="0">
+                        <ComboBoxItem Content="Title (A–Z)" Tag="TitleAsc"/>
+                        <ComboBoxItem Content="Title (Z–A)" Tag="TitleDesc"/>
+                        <ComboBoxItem Content="Wiki (A–Z)" Tag="WikiAsc"/>
+                        <ComboBoxItem Content="Wiki (Z–A)" Tag="WikiDesc"/>
+                    </ComboBox>
+                </StackPanel>
+            </CommandBar.Content>
             
             <AppBarButton x:Name="DeleteButtonControl" Icon="Delete" Label="Delete" Click="DeleteButton_Click" Visibility="Collapsed"/>
             <AppBarButton x:Name="ViewToggleButtonControl" Icon="List" Label="List View" Click="ViewToggleButton_Click"/>

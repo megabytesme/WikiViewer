@@ -52,15 +52,23 @@ namespace WikiViewer.Uwp.Controls
 
         private void ApplyModernStyling()
         {
-#if UWP_1809
             this.Background = (Brush)
                 Application.Current.Resources["PageTitleBarAcrylicBrush"];
+            ImageContainerBorder.CornerRadius = new CornerRadius(WikiViewer.Uwp.Services.AppearanceService.CardRadius);
+
+            if (Windows.Foundation.Metadata.ApiInformation.IsPropertyPresent("Windows.UI.Xaml.Controls.Control", "CornerRadius"))
+            {
+                ApplyControlCornerRadii();
+            }
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private void ApplyControlCornerRadii()
+        {
             this.CornerRadius = new CornerRadius(WikiViewer.Uwp.Services.AppearanceService.OverlayRadius);
 
             var buttonStyle = new Style(typeof(Button));
             buttonStyle.Setters.Add(new Setter(Button.CornerRadiusProperty, new CornerRadius(WikiViewer.Uwp.Services.AppearanceService.ControlRadius)));
-
-            ImageContainerBorder.CornerRadius = new CornerRadius(WikiViewer.Uwp.Services.AppearanceService.CardRadius);
 
             if (this.FindName("ShareButton") is Button shareButton)
             {
@@ -70,7 +78,6 @@ namespace WikiViewer.Uwp.Controls
             {
                 downloadButton.Style = buttonStyle;
             }
-#endif
         }
 
         private async void ImageViewerDialog_Loaded(object sender, RoutedEventArgs e)

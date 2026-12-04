@@ -90,15 +90,19 @@ namespace WikiViewer.Uwp.Controls
             if (style.FontFamily != null) span.FontFamily = new FontFamily(style.FontFamily);
             if (style.VerticalText == "sup") Typography.SetVariants(span, FontVariants.Superscript);
             if (style.VerticalText == "sub") Typography.SetVariants(span, FontVariants.Subscript);
-#if UWP_1809
-            if (style.TextDecoration != null)
+            if (style.TextDecoration != null && Windows.Foundation.Metadata.ApiInformation.IsPropertyPresent("Windows.UI.Xaml.Documents.TextElement", "TextDecorations"))
             {
-                TextDecorations decorations = TextDecorations.None;
-                if (style.TextDecoration.Contains("line-through")) decorations |= TextDecorations.Strikethrough;
-                if (style.TextDecoration.Contains("underline")) decorations |= TextDecorations.Underline;
-                span.TextDecorations = decorations;
+                ApplyTextDecorations(span, style.TextDecoration);
             }
-#endif
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static void ApplyTextDecorations(Span span, string textDecoration)
+        {
+            TextDecorations decorations = TextDecorations.None;
+            if (textDecoration.Contains("line-through")) decorations |= TextDecorations.Strikethrough;
+            if (textDecoration.Contains("underline")) decorations |= TextDecorations.Underline;
+            span.TextDecorations = decorations;
         }
     }
 }
