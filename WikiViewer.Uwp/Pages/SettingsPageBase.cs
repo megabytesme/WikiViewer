@@ -87,7 +87,7 @@ namespace WikiViewer.Uwp.Pages
                 AppAppearance appearance;
                 if (!Enum.TryParse(item.Tag as string, out appearance)) continue;
                 item.IsEnabled = AppearanceService.IsSupported(appearance);
-                if (!item.IsEnabled) ToolTipService.SetToolTip(item, "Requires Windows build " + AppThemeSupport.MinimumBuild(appearance) + " or later.");
+                if (!item.IsEnabled) ToolTipService.SetToolTip(item, "Unavailable on this system.");
                 if (appearance == desired && item.IsEnabled) AppearanceComboBox.SelectedItem = item;
             }
             ((ToggleSwitch)FindName("NativeArticleThemeToggle")).IsOn = AppSettings.ThemeNativeArticles;

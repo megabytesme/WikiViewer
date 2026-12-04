@@ -2,10 +2,10 @@ using System;
 using WikiViewer.Core;
 using WikiViewer.Core.Services;
 using Windows.Foundation.Metadata;
-using Windows.System.Profile;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Markup;
+using Windows.UI.Xaml.Media;
 
 namespace WikiViewer.Uwp.Services
 {
@@ -13,6 +13,8 @@ namespace WikiViewer.Uwp.Services
     {
         private static ResourceDictionary _appearance;
         private static ResourceDictionary _controlAppearance;
+        private static bool? _supportsAcrylic;
+        private static bool? _supportsMica;
         public static bool RequiresRestart { get; private set; }
         public static AppAppearance Current { get; private set; }
         public static bool UseWindows10Controls => Current != AppAppearance.Windows11SunValley;
@@ -21,32 +23,46 @@ namespace WikiViewer.Uwp.Services
         public static double CardRadius => Current == AppAppearance.Windows10 ? 0 : Current == AppAppearance.Windows10Fluent ? 2 : 8;
         public static bool UseAcrylicSurfaces { get; private set; }
         public static event EventHandler AppearanceChanged;
-        public static int OSBuild
+
+        private static bool SupportsAcrylic()
         {
-            get { ulong.TryParse(AnalyticsInfo.VersionInfo.DeviceFamilyVersion, out var version); return (int)((version >> 16) & 0xffff); }
+            if (!_supportsAcrylic.HasValue)
+            {
+                _supportsAcrylic = ApiInformation.IsTypePresent("Windows.UI.Xaml.Media.AcrylicBrush")
+                    && ApiInformation.IsPropertyPresent("Windows.UI.Xaml.Media.AcrylicBrush", "BackgroundSource");
+            }
+            return _supportsAcrylic.Value;
         }
-        public static bool IsSupported(AppAppearance theme)
+
+        private static bool SupportsMica()
         {
-            if (!AppThemeSupport.IsSupported(theme, OSBuild)) return false;
-            if (theme == AppAppearance.Windows10Fluent)
-                return ApiInformation.IsTypePresent("Windows.UI.Xaml.Media.AcrylicBrush");
-            if (theme == AppAppearance.Windows11SunValley)
-                return ApiInformation.IsTypePresent("Windows.UI.Xaml.Media.AcrylicBrush")
-                    && ApiInformation.IsTypePresent("Windows.UI.Composition.SystemBackdrops.MicaController");
-            return true;
+            if (!_supportsMica.HasValue)
+            {
+                try
+                {
+                    // WinUI uses a transparent page brush when the compositor can draw Mica.
+                    var probe = new Page();
+                    Microsoft.UI.Xaml.Controls.BackdropMaterial.SetApplyToRootOrPageBackground(probe, true);
+                    bool supported = probe.Background is SolidColorBrush brush && brush.Color.A == 0;
+                    Microsoft.UI.Xaml.Controls.BackdropMaterial.SetApplyToRootOrPageBackground(probe, false);
+                    _supportsMica = supported;
+                }
+                catch (Exception)
+                {
+                    _supportsMica = false;
+                }
+            }
+            return _supportsMica.Value;
         }
+
+        public static bool IsSupported(AppAppearance theme) =>
+            AppThemeSupport.IsSupported(theme, SupportsMica(), SupportsAcrylic());
 
         public static void Apply()
         {
             Trace("select theme");
-            var desired = AppThemeSupport.Resolve(AppSettings.Appearance, OSBuild);
             // Keep the dictionaries containing AcrylicBrush out of the 15063 XAML loader.
-            bool acrylic = ApiInformation.IsTypePresent("Windows.UI.Xaml.Media.AcrylicBrush");
-            bool mica = acrylic && ApiInformation.IsTypePresent("Windows.UI.Composition.SystemBackdrops.MicaController");
-            if (desired == AppAppearance.Windows11SunValley && !mica)
-                desired = acrylic ? AppAppearance.Windows10Fluent : AppAppearance.Windows10;
-            if (desired == AppAppearance.Windows10Fluent && !acrylic) desired = AppAppearance.Windows10;
-            Current = desired;
+            Current = AppThemeSupport.Resolve(AppSettings.Appearance, SupportsMica(), SupportsAcrylic());
             UseAcrylicSurfaces = Current == AppAppearance.Windows10Fluent;
             string file = Current == AppAppearance.Windows11SunValley ? "Windows11SunValley.xaml" :
                 Current == AppAppearance.Windows10Fluent ? "Windows10Fluent.xaml" : "Windows10.xaml";
@@ -84,8 +100,7 @@ namespace WikiViewer.Uwp.Services
 
         public static void ApplyBackdrop(Page root)
         {
-            bool mica = Current == AppAppearance.Windows11SunValley
-                && ApiInformation.IsTypePresent("Windows.UI.Composition.SystemBackdrops.MicaController");
+            bool mica = Current == AppAppearance.Windows11SunValley;
             Microsoft.UI.Xaml.Controls.BackdropMaterial.SetApplyToRootOrPageBackground(root, mica);
             // Mica writes a local Background value; disabling it does not restore the
             // former ThemeResource expression. Restore the selected material explicitly.
