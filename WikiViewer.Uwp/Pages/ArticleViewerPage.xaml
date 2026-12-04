@@ -45,7 +45,11 @@
             <AppBarButton x:Name="ReloadPageButton" Icon="Refresh" Label="Reload page" Click="ReloadPageButton_Click"/>
             <AppBarButton x:Name="RefreshButton" Icon="Refresh" Label="Refresh Theme" Click="RefreshButton_Click"/>
             <CommandBar.SecondaryCommands>
-                <AppBarButton x:Name="PrintButton" Icon="Print" Label="Print" Click="PrintButton_Click" IsEnabled="False"/>
+                <AppBarButton x:Name="PrintButton" Label="Print" Click="PrintButton_Click" IsEnabled="False">
+                    <AppBarButton.Icon>
+                        <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE749;"/>
+                    </AppBarButton.Icon>
+                </AppBarButton>
             </CommandBar.SecondaryCommands>
         </CommandBar>
         <Grid x:Name="LoadingOverlay" Opacity="0" IsHitTestVisible="False" appearance:AppearanceSurface.ResourceKey="PageTitleBarAcrylicBrush">
