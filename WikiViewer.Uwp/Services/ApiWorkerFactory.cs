@@ -33,11 +33,9 @@ namespace WikiViewer.Uwp.Services
                     return new ProxyHttpClientApiWorker();
                 case ConnectionMethod.WebView:
                 default:
-                    #if MODERN_WEBVIEW
-                    return new PooledWebView2ProxyWorker(wiki);
-#else
+                    if (WikiViewer.Uwp.Services.Browser.WebView2HostBridge.IsAvailable)
+                        return new WikiViewer.Uwp.Services.Browser.ExternalWebView2ApiWorker { WikiContext = wiki };
                     return new PooledWebViewProxyWorker(wiki);
-#endif
             }
         }
 

@@ -112,6 +112,20 @@ namespace WikiViewer.Uwp
             await AccountManager.InitializeAsync();
             await FavouritesService.InitializeAsync();
             await MediaCacheService.InitializeAsync();
+            _ = WikiViewer.Uwp.Services.Browser.WebView2HostBridge.IsAvailableAsync();
+        }
+
+        protected override void OnBackgroundActivated(BackgroundActivatedEventArgs args)
+        {
+            base.OnBackgroundActivated(args);
+            if (args.TaskInstance.TriggerDetails is Windows.ApplicationModel.AppService.AppServiceTriggerDetails details &&
+                string.Equals(details.Name, WikiViewer.Uwp.Services.Browser.WebView2HostBridge.AppServiceName, StringComparison.OrdinalIgnoreCase))
+            {
+                WikiViewer.Uwp.Services.Browser.WebView2HostBridge.AttachConnection(
+                    details.AppServiceConnection,
+                    args.TaskInstance.GetDeferral()
+                );
+            }
         }
 
         protected override async void OnLaunched(LaunchActivatedEventArgs e)

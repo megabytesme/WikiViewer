@@ -10,6 +10,8 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "WikiViewer.Mcp", "tools\Wik
 EndProject
 Project("{C7167F0D-BC9F-4E6E-AFE1-012C56B48DBB}") = "WikiViewer.Package", "WikiViewer.Package\WikiViewer.Package.wapproj", "{D2E4F6A8-1B3C-4D5E-8F9A-0B1C2D3E4F5A}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "WikiViewer.WebView2Host", "tools\WikiViewer.WebView2Host\WikiViewer.WebView2Host.vcxproj", "{9A1B2C3D-4E5F-6789-ABCD-EF0123456789}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|ARM = Debug|ARM

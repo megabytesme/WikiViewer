@@ -54,6 +54,14 @@
             <desktop:ExecutionAlias Alias="wiki-viewer-mcp.exe" />
           </uap3:AppExecutionAlias>
         </uap3:Extension>
+        <uap:Extension Category="windows.appService">
+          <uap:AppService Name="com.megabytesme.wikiviewer.webview2" />
+        </uap:Extension>
+        <desktop:Extension Category="windows.fullTrustProcess" Executable="WikiViewer.WebView2Host\WikiViewer.WebView2Host.exe">
+          <desktop:FullTrustProcess>
+            <desktop:ParameterGroup GroupId="WebView2HostGroup" Parameters="--appservice" />
+          </desktop:FullTrustProcess>
+        </desktop:Extension>
       </Extensions>
     </Application>
   </Applications>

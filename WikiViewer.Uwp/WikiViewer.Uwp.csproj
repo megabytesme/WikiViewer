@@ -1,11 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="15.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
-  <PropertyGroup>
-    <UseWebView2 Condition="'$(UseWebView2)' == ''">true</UseWebView2>
-    <BrowserFlavor Condition="'$(UseWebView2)' == 'true'">Modern</BrowserFlavor>
-    <BrowserFlavor Condition="'$(UseWebView2)' != 'true'">Compatibility</BrowserFlavor>
-    <BaseIntermediateOutputPath>obj\$(BrowserFlavor)\</BaseIntermediateOutputPath>
-  </PropertyGroup>
   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
   <PropertyGroup>
     <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
@@ -20,11 +14,8 @@
     <WikitextParserVersion Condition="'$(WikitextParserVersion)' == ''">0.2.0</WikitextParserVersion>
     <TargetPlatformIdentifier>UAP</TargetPlatformIdentifier>
     <TargetPlatformVersion Condition=" '$(TargetPlatformVersion)' == '' ">10.0.22621.0</TargetPlatformVersion>
-    <UseWebView2 Condition="'$(UseWebView2)' == ''">true</UseWebView2>
-    <WinUIVersion Condition="'$(UseWebView2)' == 'true'">2.8.7</WinUIVersion>
-    <WinUIVersion Condition="'$(UseWebView2)' != 'true'">2.7.3</WinUIVersion>
-    <TargetPlatformMinVersion Condition="'$(UseWebView2)' == 'true' Or '$(Platform)' == 'ARM64'">10.0.17763.0</TargetPlatformMinVersion>
-    <TargetPlatformMinVersion Condition="'$(UseWebView2)' != 'true' And '$(Platform)' != 'ARM64'">10.0.16299.0</TargetPlatformMinVersion>
+    <WinUIVersion>2.7.3</WinUIVersion>
+    <TargetPlatformMinVersion>10.0.16299.0</TargetPlatformMinVersion>
     <AppxOSMinVersionReplaceManifestVersion>false</AppxOSMinVersionReplaceManifestVersion>
     <AppxOSMaxVersionTestedReplaceManifestVersion>false</AppxOSMaxVersionTestedReplaceManifestVersion>
     <MinimumVisualStudioVersion>14</MinimumVisualStudioVersion>
@@ -138,30 +129,19 @@
   <PropertyGroup>
     <RestoreProjectStyle>PackageReference</RestoreProjectStyle>
   </PropertyGroup>
-  <PropertyGroup Condition="'$(UseWebView2)' == 'true'">
-    <DefineConstants>$(DefineConstants);UWP_1809;MODERN_WEBVIEW</DefineConstants>
-  </PropertyGroup>
   <ItemGroup>
-    <Compile Include="**\*.cs" Exclude="obj\**;bin\**;artifacts\**;Services\Browser\**"/>
-    <Compile Include="Services\Browser\Modern\*.cs" Condition="'$(UseWebView2)' == 'true'"/>
-    <Compile Include="Services\Browser\Classic\*.cs" Condition="'$(UseWebView2)' != 'true'"/>
+    <Compile Include="**\*.cs" Exclude="obj\**;bin\**;artifacts\**;Services\Browser\Modern\**"/>
     <Page Include="**\*.xaml" Exclude="App.xaml;obj\**;bin\**;artifacts\**"/>
     <ApplicationDefinition Include="App.xaml"/>
     <Content Include="Assets\**\*"/>
     <Content Include="Properties\Default.rd.xml"/>
-    <AppxManifest Include="Package.appxmanifest" Condition="'$(UseWebView2)' == 'true'"/>
-    <AppxManifest Include="$(IntermediateOutputPath)Package.Compatibility.appxmanifest" Condition="'$(UseWebView2)' != 'true'"/>
+    <AppxManifest Include="Package.appxmanifest"/>
     <ProjectReference Include="..\WikiViewer.Core\WikiViewer.Core.csproj"><Project>{17EAF20E-8428-4E29-8369-4B30025EE5DE}</Project><Name>WikiViewer.Core</Name></ProjectReference>
     <PackageReference Include="Microsoft.NETCore.UniversalWindowsPlatform" Version="6.2.14"/>
     <PackageReference Include="Microsoft.UI.Xaml" Version="$(WinUIVersion)"/>
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3"/>
     <PackageReference Include="HtmlAgilityPack" Version="1.12.2"/>
   </ItemGroup>
-  <Target Name="GenerateCompatibilityManifest" BeforeTargets="PrepareForBuild" Condition="'$(UseWebView2)' != 'true'">
-    <MakeDir Directories="$(IntermediateOutputPath)"/>
-    <Copy SourceFiles="Package.appxmanifest" DestinationFiles="$(IntermediateOutputPath)Package.Compatibility.appxmanifest"/>
-    <XmlPoke XmlInputPath="$(IntermediateOutputPath)Package.Compatibility.appxmanifest" Query="/*[local-name()='Package']/*[local-name()='Dependencies']/*[local-name()='TargetDeviceFamily']/@MinVersion" Value="10.0.15063.0" Condition="'$(Platform)' != 'ARM64'"/>
-  </Target>
   <PropertyGroup Condition="'$(VisualStudioVersion)' == ''"><VisualStudioVersion>17.0</VisualStudioVersion></PropertyGroup>
   <Import Project="$(MSBuildExtensionsPath)\Microsoft\WindowsXaml\v$(VisualStudioVersion)\Microsoft.Windows.UI.Xaml.CSharp.targets"/>
 </Project>

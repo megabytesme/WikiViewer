@@ -9,9 +9,6 @@ using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Media;
 using Windows.UI.Xaml.Navigation;
 using Windows.UI.Xaml.Media.Imaging;
-#if UWP_1809
-using Microsoft.UI.Xaml.Controls;
-#endif
 
 namespace WikiViewer.Uwp.Pages
 {
@@ -22,11 +19,7 @@ namespace WikiViewer.Uwp.Pages
         private readonly Dictionary<string, string> _hiddenFields =
             new Dictionary<string, string>();
 
-#if UWP_1809
-        private WebView2 _captchaWebView;
-#else
         private WebView _captchaWebView;
-#endif
         private string _captchaToken = null;
 
         protected abstract TextBlock PageTitleTextBlock { get; }
@@ -242,21 +235,6 @@ private void AddCaptchaWebView(string siteKey, string fieldName)
         </body>
         </html>";
 
-#if UWP_1809
-            _captchaWebView = new WebView2 { Height = 80, MinWidth = 304 };
-            _captchaWebView.Tag = fieldName;
-            _captchaWebView.Loaded += async (s, e) =>
-            {
-                await _captchaWebView.EnsureCoreWebView2Async();
-                _captchaWebView.CoreWebView2.Settings.IsScriptEnabled = true;
-                _captchaWebView.CoreWebView2.Settings.IsWebMessageEnabled = true;
-                _captchaWebView.CoreWebView2.WebMessageReceived += (sender, args) =>
-                {
-                    _captchaToken = args.WebMessageAsJson?.Trim('"');
-                };
-                _captchaWebView.NavigateToString(html);
-            };
-#else
             _captchaWebView = new WebView { Height = 80, MinWidth = 304 };
             _captchaWebView.Tag = fieldName;
             _captchaWebView.Settings.IsJavaScriptEnabled = true;
@@ -265,7 +243,6 @@ private void AddCaptchaWebView(string siteKey, string fieldName)
                 _captchaToken = e.Value;
             };
             _captchaWebView.NavigateToString(html);
-#endif
             FieldsStackPanel.Children.Add(_captchaWebView);
         }
 
@@ -386,17 +363,6 @@ private void AddCaptchaWebView(string siteKey, string fieldName)
                     if (result.Message.ToLower().Contains("captcha"))
                     {
                         _captchaToken = null;
-#if UWP_1809
-                        if (_captchaWebView != null)
-                        {
-                            var html = await _captchaWebView.ExecuteScriptAsync(
-                                "document.documentElement.outerHTML"
-                            );
-                            _captchaWebView.NavigateToString(
-                                Newtonsoft.Json.JsonConvert.DeserializeObject<string>(html)
-                            );
-                        }
-#else
                         if (_captchaWebView != null)
                         {
                             var html = await _captchaWebView.InvokeScriptAsync(
@@ -405,7 +371,6 @@ private void AddCaptchaWebView(string siteKey, string fieldName)
                             );
                             _captchaWebView.NavigateToString(html);
                         }
-#endif
                     }
                 }
             }

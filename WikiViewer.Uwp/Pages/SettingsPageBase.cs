@@ -286,11 +286,9 @@ namespace WikiViewer.Uwp.Pages
             DefaultConnectionMethodComboBoxControl.Items.Add(
                 new ComboBoxItem
                 {
-#if UWP_1809
-                    Content = "WebView2 (Backup - Compatibility)",
-#else
-                    Content = "WebView (Backup - Compatibility)",
-#endif
+                    Content = WikiViewer.Uwp.Services.Browser.WebView2HostBridge.IsAvailable
+                        ? "WebView2 (Backup - Compatibility)"
+                        : "WebView (Backup - Compatibility)",
                     Tag = (int)ConnectionMethod.WebView,
                 }
             );

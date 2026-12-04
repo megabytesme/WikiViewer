@@ -42,11 +42,9 @@
   </PropertyGroup>
   <Import Project="$(WapProjPath)\Microsoft.DesktopBridge.props" />
   <PropertyGroup>
-    <UseWebView2 Condition="'$(UseWebView2)' == ''">true</UseWebView2>
     <TargetPlatformVersion>10.0.26100.0</TargetPlatformVersion>
-    <TargetPlatformMinVersion Condition="'$(UseWebView2)' == 'true'">10.0.17763.0</TargetPlatformMinVersion>
-    <TargetPlatformMinVersion Condition="'$(UseWebView2)' != 'true'">10.0.15063.0</TargetPlatformMinVersion>
-    <AppxOSMinVersionReplaceManifestVersion>true</AppxOSMinVersionReplaceManifestVersion>
+    <TargetPlatformMinVersion>10.0.16299.0</TargetPlatformMinVersion>
+    <AppxOSMinVersionReplaceManifestVersion>false</AppxOSMinVersionReplaceManifestVersion>
     <AppxOSMaxVersionTestedReplaceManifestVersion>false</AppxOSMaxVersionTestedReplaceManifestVersion>
     <SkipImportNetSdk>true</SkipImportNetSdk>
     <DefaultLanguage>en-US</DefaultLanguage>
@@ -65,11 +63,13 @@
     </Content>
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\WikiViewer.Uwp\WikiViewer.Uwp.csproj">
-      <AdditionalProperties>UseWebView2=$(UseWebView2)</AdditionalProperties>
-    </ProjectReference>
+    <ProjectReference Include="..\WikiViewer.Uwp\WikiViewer.Uwp.csproj" />
     <ProjectReference Include="..\tools\WikiViewer.Mcp\WikiViewer.Mcp.vcxproj">
       <PackagePath>WikiViewer.Mcp</PackagePath>
+    </ProjectReference>
+    <ProjectReference Include="..\tools\WikiViewer.WebView2Host\WikiViewer.WebView2Host.vcxproj"
+                      Condition="'$(Platform)' == 'x86' or '$(Platform)' == 'x64' or '$(Platform)' == 'ARM64'">
+      <PackagePath>WikiViewer.WebView2Host</PackagePath>
     </ProjectReference>
   </ItemGroup>
   <Import Project="$(WapProjPath)\Microsoft.DesktopBridge.targets" />
