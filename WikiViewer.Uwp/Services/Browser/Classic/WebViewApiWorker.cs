@@ -76,11 +76,26 @@ namespace WikiViewer.Uwp.Services
 
                         TypedEventHandler<WebView, WebViewNavigationCompletedEventArgs> navHandler =
                             null;
-                        navHandler = (s, e) =>
+                        navHandler = async (s, e) =>
                         {
                             s.NavigationCompleted -= navHandler;
-                            if (!tcs.Task.IsCompleted)
-                                tcs.SetResult(e.IsSuccess);
+                            if (tcs.Task.IsCompleted) return;
+                            if (!e.IsSuccess && e.WebErrorStatus == Windows.Web.WebErrorStatus.Forbidden)
+                            {
+                                tcs.TrySetException(new NeedsUserVerificationException("Cloudflare or security check required (403 Forbidden).", baseUrl));
+                                return;
+                            }
+                            try
+                            {
+                                string html = await s.InvokeScriptAsync("eval", new[] { "document.documentElement ? document.documentElement.outerHTML : ''" });
+                                if (CloudflareDetector.IsCloudflareChallenge(html))
+                                {
+                                    tcs.TrySetException(new NeedsUserVerificationException("Cloudflare challenge detected.", baseUrl));
+                                    return;
+                                }
+                            }
+                            catch { }
+                            tcs.TrySetResult(e.IsSuccess);
                         };
                         WebView.NavigationCompleted += navHandler;
 
