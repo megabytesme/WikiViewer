@@ -275,6 +275,10 @@ namespace WikiViewer.Uwp.Pages
                         DetectionStatusTextBlockControl.Foreground = new SolidColorBrush(
                             Windows.UI.Colors.Red
                         );
+                        if (testResult.RequiresVerification)
+                        {
+                            await ShowCloudflareDialogAsync();
+                        }
                     }
                 }
                 else
@@ -312,6 +316,13 @@ namespace WikiViewer.Uwp.Pages
                         }
                     }
                 }
+            }
+            catch (NeedsUserVerificationException)
+            {
+                DetectionStatusTextBlockControl.Text =
+                    "This site uses Cloudflare or a security check. Use WebView or configure WikiFlareResolver in Settings.";
+                DetectionStatusTextBlockControl.Foreground = new SolidColorBrush(Windows.UI.Colors.Red);
+                await ShowCloudflareDialogAsync();
             }
             catch (Exception ex)
             {
@@ -413,6 +424,32 @@ namespace WikiViewer.Uwp.Pages
                 _currentWiki != null && _currentWiki.IsIconUserSet
                     ? Visibility.Visible
                     : Visibility.Collapsed;
+        }
+
+        private async Task ShowCloudflareDialogAsync()
+        {
+            try
+            {
+                var panel = new StackPanel { Spacing = 8 };
+                panel.Children.Add(new TextBlock
+                {
+                    Text = "This wiki uses Cloudflare or a browser security check. On Windows 11/10 with WebView2, select WebView to complete verification interactively. On Windows 10 Mobile or for automated access, configure WikiFlareResolver in Settings -> Connection & Proxy.",
+                    TextWrapping = TextWrapping.Wrap
+                });
+                panel.Children.Add(new HyperlinkButton
+                {
+                    Content = "WikiFlareResolver on GitHub",
+                    NavigateUri = new Uri("https://github.com/megabytesme/WikiFlareResolver")
+                });
+                var dialog = new ContentDialog
+                {
+                    Title = "Cloudflare Protection Detected",
+                    Content = panel,
+                    PrimaryButtonText = "OK"
+                };
+                await dialog.ShowAsync();
+            }
+            catch { }
         }
     }
 }

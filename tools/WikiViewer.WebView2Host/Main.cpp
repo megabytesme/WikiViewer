@@ -49,6 +49,7 @@ namespace
         ComPtr<ICoreWebView2> webview;
         EventRegistrationToken navToken{};
         std::function<void(bool)> onNavCompleted;
+        std::function<void()> onVerifyClosed;
     };
 
     ComPtr<ICoreWebView2Environment> g_env;
@@ -108,6 +109,16 @@ namespace
         else if (msg == WM_CLOSE)
         {
             ShowWindow(hwnd, SW_HIDE);
+            for (auto& kv : g_sessions)
+            {
+                if (kv.second && kv.second->hwnd == hwnd && kv.second->onVerifyClosed)
+                {
+                    auto cb = std::move(kv.second->onVerifyClosed);
+                    kv.second->onVerifyClosed = nullptr;
+                    kv.second->onNavCompleted = nullptr;
+                    cb();
+                }
+            }
             return 0;
         }
         return DefWindowProcW(hwnd, msg, wParam, lParam);
@@ -286,6 +297,73 @@ namespace
                                 reply.Insert(L"ok", winrt::box_value(success));
                                 reply.Insert(L"htmlJson", winrt::box_value(winrt::hstring(jsonResult ? jsonResult : L"\"\"")));
                                 SendReply(req, deferral, reply);
+                                return S_OK;
+                            }).Get());
+                };
+                session->webview->Navigate(url.c_str());
+            });
+            return;
+        }
+
+        if (cmd == L"verify")
+        {
+            std::wstring sid = GetString(msg, L"sessionId");
+            std::wstring url = GetString(msg, L"url");
+            PostToUi([req, deferral, sid, url]()
+            {
+                auto it = g_sessions.find(sid);
+                if (it == g_sessions.end() || !it->second->webview || !it->second->hwnd)
+                {
+                    ValueSet reply;
+                    reply.Insert(L"ok", winrt::box_value(false));
+                    reply.Insert(L"error", winrt::box_value(L"Session not found"));
+                    SendReply(req, deferral, reply);
+                    return;
+                }
+
+                auto* session = it->second.get();
+                auto completed = std::make_shared<bool>(false);
+                SetWindowTextW(session->hwnd, L"WikiViewer - Security Verification");
+                SetWindowPos(session->hwnd, HWND_TOP, 120, 120, 900, 700, SWP_SHOWWINDOW);
+                SetForegroundWindow(session->hwnd);
+                if (session->controller)
+                {
+                    RECT rc{};
+                    GetClientRect(session->hwnd, &rc);
+                    session->controller->put_Bounds(rc);
+                    session->controller->put_IsVisible(TRUE);
+                }
+
+                session->onVerifyClosed = [req, deferral, completed]()
+                {
+                    if (*completed) return;
+                    *completed = true;
+                    ValueSet reply;
+                    reply.Insert(L"ok", winrt::box_value(false));
+                    SendReply(req, deferral, reply);
+                };
+
+                session->onNavCompleted = [req, deferral, session, completed](bool success)
+                {
+                    if (*completed || !success) return;
+                    session->webview->ExecuteScript(
+                        L"(function(){var h=document.documentElement?document.documentElement.outerHTML:'';var t=document.title||'';return /Just a moment|cf-browser-verification|cf_chl_opt|challenges\\.cloudflare\\.com/i.test(h+t)?'challenge':'ok';})()",
+                        Callback<ICoreWebView2ExecuteScriptCompletedHandler>(
+                            [req, deferral, session, completed](HRESULT, LPCWSTR jsonResult) -> HRESULT
+                            {
+                                if (*completed) return S_OK;
+                                std::wstring res = jsonResult ? jsonResult : L"";
+                                if (res.find(L"ok") != std::wstring::npos)
+                                {
+                                    *completed = true;
+                                    session->onVerifyClosed = nullptr;
+                                    session->onNavCompleted = nullptr;
+                                    if (session->controller) session->controller->put_IsVisible(FALSE);
+                                    ShowWindow(session->hwnd, SW_HIDE);
+                                    ValueSet reply;
+                                    reply.Insert(L"ok", winrt::box_value(true));
+                                    SendReply(req, deferral, reply);
+                                }
                                 return S_OK;
                             }).Get());
                 };

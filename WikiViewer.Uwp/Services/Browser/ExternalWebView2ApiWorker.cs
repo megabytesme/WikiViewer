@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Newtonsoft.Json;
 using WikiViewer.Core.Interfaces;
 using WikiViewer.Core.Models;
+using WikiViewer.Core.Services;
 using Windows.Foundation.Collections;
 
 namespace WikiViewer.Uwp.Services.Browser
@@ -36,9 +37,49 @@ namespace WikiViewer.Uwp.Services.Browser
                 { "url", baseUrl }
             });
             if (nav == null || !(nav.TryGetValue("ok", out var navOk) && navOk is bool nb && nb))
+            {
+                string html = DecodeHtmlJson(nav);
+                if (CloudflareDetector.IsCloudflareChallenge(html) || !string.IsNullOrEmpty(html))
+                    throw new NeedsUserVerificationException("Security verification required.", baseUrl);
                 throw new InvalidOperationException($"WebView2 host failed to navigate to {baseUrl}.");
+            }
+
+            string initHtml = DecodeHtmlJson(nav);
+            if (CloudflareDetector.IsCloudflareChallenge(initHtml))
+                throw new NeedsUserVerificationException("Cloudflare challenge detected.", baseUrl);
 
             IsInitialized = true;
+        }
+
+        public async Task<bool> VerifyInteractivelyAsync(string url)
+        {
+            var created = await WebView2HostBridge.SendAsync(new ValueSet
+            {
+                { "cmd", "createSession" },
+                { "sessionId", _sessionId }
+            });
+            if (created == null || !(created.TryGetValue("ok", out var ok) && ok is bool b && b))
+                return false;
+
+            var res = await WebView2HostBridge.SendAsync(new ValueSet
+            {
+                { "cmd", "verify" },
+                { "sessionId", _sessionId },
+                { "url", url }
+            });
+            bool verified = res != null && res.TryGetValue("ok", out var vOk) && vOk is bool vb && vb;
+            if (verified) IsInitialized = true;
+            return verified;
+        }
+
+        private static string DecodeHtmlJson(ValueSet nav)
+        {
+            if (nav != null && nav.TryGetValue("htmlJson", out var htmlJsonObj) && htmlJsonObj is string htmlJson)
+            {
+                try { return JsonConvert.DeserializeObject<string>(htmlJson) ?? string.Empty; }
+                catch { return htmlJson; }
+            }
+            return string.Empty;
         }
 
         public async Task<string> GetJsonFromApiAsync(string url)
@@ -72,12 +113,10 @@ namespace WikiViewer.Uwp.Services.Browser
                 { "sessionId", _sessionId },
                 { "url", url }
             });
-            if (nav != null && nav.TryGetValue("htmlJson", out var htmlJsonObj) && htmlJsonObj is string htmlJson)
-            {
-                try { return JsonConvert.DeserializeObject<string>(htmlJson); }
-                catch { return htmlJson; }
-            }
-            return string.Empty;
+            string html = DecodeHtmlJson(nav);
+            if (CloudflareDetector.IsCloudflareChallenge(html))
+                throw new NeedsUserVerificationException("Cloudflare challenge detected.", url);
+            return html;
         }
 
         public async Task<byte[]> GetRawBytesFromUrlAsync(string url)

@@ -13,6 +13,7 @@ namespace WikiViewer.Core.Services
         public WikiPaths Paths { get; set; }
         public string ErrorMessage { get; set; }
         public bool IsIpBlocked { get; set; }
+        public bool RequiresVerification { get; set; }
     }
 
     public static class ConnectionTesterService
@@ -33,6 +34,7 @@ namespace WikiViewer.Core.Services
             };
             var stopwatch = Stopwatch.StartNew();
             bool timedOut = false;
+            bool requiresVerification = false;
             string blockedMessage = null;
 
             foreach (var method in methodsToTest)
@@ -107,6 +109,11 @@ namespace WikiViewer.Core.Services
                     blockedMessage = ex.Message;
                     Debug.WriteLine($"[ConnectionTester] {method} reported an IP block: {ex.Message}");
                 }
+                catch (NeedsUserVerificationException ex)
+                {
+                    requiresVerification = true;
+                    Debug.WriteLine($"[ConnectionTester] {method} requires user verification: {ex.Message}");
+                }
                 catch (Exception ex)
                 {
                     Debug.WriteLine($"[ConnectionTester] FAILED (Exception) for {method}: {ex.Message}");
@@ -117,9 +124,12 @@ namespace WikiViewer.Core.Services
             {
                 IsSuccess = false,
                 IsIpBlocked = blockedMessage != null,
-                ErrorMessage = blockedMessage ?? (timedOut
-                    ? "Connection detection timed out. Check the wiki URL or choose a connection method manually."
-                    : null),
+                RequiresVerification = requiresVerification,
+                ErrorMessage = blockedMessage ?? (requiresVerification
+                    ? "This site uses Cloudflare or a browser security check. Choose WebView to verify interactively, or configure WikiFlareResolver in Settings."
+                    : timedOut
+                        ? "Connection detection timed out. Check the wiki URL or choose a connection method manually."
+                        : null),
             };
         }
     }

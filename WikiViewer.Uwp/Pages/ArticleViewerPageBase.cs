@@ -421,7 +421,25 @@ namespace WikiViewer.Uwp.Pages
             {
                     var cached = !forceRefresh && AppSettings.IsCachingEnabled && !title.StartsWith("Special:", StringComparison.OrdinalIgnoreCase)
                         ? await ArticleCacheManager.GetCachedArticleContentAsync(title, wiki.Id) : null;
-                    var articleContent = cached ?? await ArticleProcessingService.LoadAsync(title, wiki, forceRefresh);
+                    ArticleContent articleContent;
+                    if (cached != null)
+                    {
+                        articleContent = cached;
+                    }
+                    else
+                    {
+                        try
+                        {
+                            articleContent = await ArticleProcessingService.LoadAsync(title, wiki, forceRefresh);
+                        }
+                        catch (NeedsUserVerificationException) when (
+                            (wiki.PreferredConnectionMethod == ConnectionMethod.Auto || wiki.PreferredConnectionMethod == ConnectionMethod.HttpClient)
+                            && wiki.ResolvedConnectionMethod != ConnectionMethod.WebView)
+                        {
+                            wiki.ResolvedConnectionMethod = ConnectionMethod.WebView;
+                            articleContent = await ArticleProcessingService.LoadAsync(title, wiki, forceRefresh);
+                        }
+                    }
                     if (requestVersion != _articleRequestVersion) return;
                     string htmlContent = articleContent.HtmlContent;
                     string resolvedTitle = articleContent.Title;
@@ -488,24 +506,40 @@ namespace WikiViewer.Uwp.Pages
             {
                 if (requestVersion != _articleRequestVersion) return;
                 if (keepVisible) { _pageStatus = "Saved page · Verification required to refresh"; RefreshPageStatus(); return; }
-#if MODERN_WEBVIEW
-                ShowVerificationPanel(ex.Url);
-#else
+                if (WikiViewer.Uwp.Services.Browser.WebView2HostBridge.IsAvailable
+                    && SessionManager.GetAnonymousWorkerForWiki(wiki) is WikiViewer.Uwp.Services.Browser.ExternalWebView2ApiWorker extWorker)
+                {
+                    bool verified = await extWorker.VerifyInteractivelyAsync(ex.Url ?? wiki.BaseUrl);
+                    if (verified)
+                    {
+                        StartArticleFetch(forceRefresh);
+                        return;
+                    }
+                }
                 ArticleTitleTextBlock.Text = "Unable to load page";
-                LoadingTextBlock.Text = "A security check is preventing access.";
+                LoadingTextBlock.Text = "A Cloudflare security check is preventing access.";
                 try
                 {
+                    var panel = new StackPanel { Spacing = 8 };
+                    panel.Children.Add(new TextBlock
+                    {
+                        Text = "This site uses Cloudflare or a security check that could not be completed automatically.\n\nGo to Settings -> Connection & Proxy to configure WikiFlareResolver, or switch this wiki's connection method to WikiFlareResolver.",
+                        TextWrapping = TextWrapping.Wrap
+                    });
+                    panel.Children.Add(new HyperlinkButton
+                    {
+                        Content = "WikiFlareResolver on GitHub",
+                        NavigateUri = new Uri("https://github.com/megabytesme/WikiFlareResolver")
+                    });
                     var dialog = new ContentDialog
                     {
-                        Title = "Verification Required",
-                        Content =
-                            "This site is protected by a security check that is incompatible with this version of WebView.\n\nPlease go to Settings -> Manage Wikis, edit this wiki, and switch its 'Connection Backend' to 'Proxy' to access this content.",
+                        Title = "Cloudflare Verification Required",
+                        Content = panel,
                         PrimaryButtonText = "OK",
                     };
                     await dialog.ShowAsync();
                 }
                 catch { }
-#endif
             }
             catch (Exception ex)
             {

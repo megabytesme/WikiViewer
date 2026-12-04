@@ -81,6 +81,8 @@ namespace WikiViewer.Uwp.Services
                         : await response.Content.ReadAsStringAsync().AsTask(_lifetime.Token);
                     if (WikiPathDetectorService.IsIpBlockedResponse(responseText))
                         throw new WikiAccessBlockedException(WikiPathDetectorService.IpBlockedMessage);
+                    if (CloudflareDetector.IsCloudflareChallenge(responseText) || response.StatusCode == Windows.Web.Http.HttpStatusCode.Forbidden)
+                        throw new NeedsUserVerificationException("Access blocked by Cloudflare or security check (403 Forbidden).", url);
                     response.EnsureSuccessStatusCode();
                     return responseText;
                 }
