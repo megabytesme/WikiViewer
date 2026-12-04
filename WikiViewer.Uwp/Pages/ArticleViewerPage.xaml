@@ -29,9 +29,9 @@
             <AppBarButton x:Name="ViewerModeButton" Icon="Read" Label="WikiText">
                 <AppBarButton.Flyout>
                     <MenuFlyout>
-                        <muxc:RadioMenuFlyoutItem x:Name="WikiTextModeItem" Text="WikiText" Tag="WikiText" GroupName="ViewerModeGroup" Click="ViewerModeItem_Click"/>
-                        <muxc:RadioMenuFlyoutItem x:Name="WebViewModeItem" Text="WebView" Tag="WebView" GroupName="ViewerModeGroup" Click="ViewerModeItem_Click"/>
-                        <muxc:RadioMenuFlyoutItem x:Name="WebViewClassicModeItem" Text="WebView - Classic" Tag="WebViewClassic" GroupName="ViewerModeGroup" Click="ViewerModeItem_Click"/>
+                        <ToggleMenuFlyoutItem x:Name="WikiTextModeItem" Text="WikiText" Tag="WikiText" Click="ViewerModeItem_Click"/>
+                        <ToggleMenuFlyoutItem x:Name="WebViewModeItem" Text="WebView" Tag="WebView" Click="ViewerModeItem_Click"/>
+                        <ToggleMenuFlyoutItem x:Name="WebViewClassicModeItem" Text="WebView - Classic" Tag="WebViewClassic" Click="ViewerModeItem_Click"/>
                     </MenuFlyout>
                 </AppBarButton.Flyout>
             </AppBarButton>

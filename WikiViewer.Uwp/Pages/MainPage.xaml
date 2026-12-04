@@ -21,7 +21,7 @@
             </VisualStateGroup>
         </VisualStateManager.VisualStateGroups>
         <Grid.RowDefinitions>
-            <RowDefinition Height="32"/>
+            <RowDefinition x:Name="TitleBarRow" Height="32"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
         <Grid x:Name="AppTitleBar" Background="Transparent" Grid.Row="0">

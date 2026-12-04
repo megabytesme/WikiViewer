@@ -250,6 +250,13 @@ namespace WikiViewer.Uwp.Pages
 
         private void SetupTitleBar()
         {
+            if (Windows.System.Profile.AnalyticsInfo.VersionInfo.DeviceFamily == "Windows.Mobile")
+            {
+                TitleBarRow.Height = new GridLength(0);
+                AppTitleBarGrid.Visibility = Visibility.Collapsed;
+                NavView.IsTitleBarAutoPaddingEnabled = false;
+                return;
+            }
             CoreApplication.GetCurrentView().TitleBar.ExtendViewIntoTitleBar = true;
             Window.Current.SetTitleBar(AppTitleBarGrid);
             var titleBar = ApplicationView.GetForCurrentView().TitleBar;
