@@ -89,6 +89,12 @@ namespace
                         },
                         "additionalProperties": false
                     }
+                },
+                {
+                    "name": "wiki_diagnostics",
+                    "description": "Read WikiViewer's local diagnostic logs (unhandled-error.log, browser-diagnostic.log, appearance-materials.json, article-load-metrics.json).",
+                    "annotations": {"readOnlyHint": true, "openWorldHint": false},
+                    "inputSchema": {"type": "object", "properties": {}, "additionalProperties": false}
                 }
             ]
         })");
@@ -226,6 +232,8 @@ namespace
                             Send(id, L"result", Result(store.ReadCached(OptionalString(args, L"title"), OptionalString(args, L"wikiId"), OptionalUInt(args, L"maxChars", 8192), OptionalUInt(args, L"offset", 0)), structured));
                         else if (name == L"wiki_open")
                             Send(id, L"result", Result(store.OpenInApp(OptionalString(args, L"title"), OptionalString(args, L"wikiId"), OptionalString(args, L"search")), structured));
+                        else if (name == L"wiki_diagnostics")
+                            Send(id, L"result", Result(store.Diagnostics(), structured));
                         else
                             Error(id, -32602, L"Unknown tool.");
                     }

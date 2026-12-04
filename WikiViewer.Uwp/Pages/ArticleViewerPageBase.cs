@@ -375,21 +375,25 @@ namespace WikiViewer.Uwp.Pages
             int requestVersion = ++_articleRequestVersion;
             if (ReviewRequestService.CanRequestReview)
             {
-                Debug.WriteLine("Conditions met to request review.");
-                ContentDialog reviewDialog = new ContentDialog
-                {
-                    Title = "Enjoying WikiViewer?",
-                    Content =
-                        "If you like using WikiViewer, would you mind taking a moment to rate it? It really helps! I won't ask this again.",
-                    PrimaryButtonText = "Rate Now",
-                    SecondaryButtonText = "No, Thanks",
-                };
-                var result = await reviewDialog.ShowAsync();
-                if (result == ContentDialogResult.Primary)
-                {
-                    ReviewRequestService.TryRequestReview();
-                }
                 ReviewRequestService.HasRequestedReview = true;
+                Debug.WriteLine("Conditions met to request review.");
+                try
+                {
+                    ContentDialog reviewDialog = new ContentDialog
+                    {
+                        Title = "Enjoying WikiViewer?",
+                        Content =
+                            "If you like using WikiViewer, would you mind taking a moment to rate it? It really helps! I won't ask this again.",
+                        PrimaryButtonText = "Rate Now",
+                        SecondaryButtonText = "No, Thanks",
+                    };
+                    var result = await reviewDialog.ShowAsync();
+                    if (result == ContentDialogResult.Primary)
+                    {
+                        ReviewRequestService.RequestReview();
+                    }
+                }
+                catch { }
             }
 
             var fetchStopwatch = Stopwatch.StartNew();
@@ -489,14 +493,18 @@ namespace WikiViewer.Uwp.Pages
 #else
                 ArticleTitleTextBlock.Text = "Unable to load page";
                 LoadingTextBlock.Text = "A security check is preventing access.";
-                var dialog = new ContentDialog
+                try
                 {
-                    Title = "Verification Required",
-                    Content =
-                        "This site is protected by a security check that is incompatible with this version of WebView.\n\nPlease go to Settings -> Manage Wikis, edit this wiki, and switch its 'Connection Backend' to 'Proxy' to access this content.",
-                    PrimaryButtonText = "OK",
-                };
-                await dialog.ShowAsync();
+                    var dialog = new ContentDialog
+                    {
+                        Title = "Verification Required",
+                        Content =
+                            "This site is protected by a security check that is incompatible with this version of WebView.\n\nPlease go to Settings -> Manage Wikis, edit this wiki, and switch its 'Connection Backend' to 'Proxy' to access this content.",
+                        PrimaryButtonText = "OK",
+                    };
+                    await dialog.ShowAsync();
+                }
+                catch { }
 #endif
             }
             catch (Exception ex)

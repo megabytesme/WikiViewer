@@ -112,7 +112,7 @@ namespace WikiViewer.Uwp
             await AccountManager.InitializeAsync();
             await FavouritesService.InitializeAsync();
             await MediaCacheService.InitializeAsync();
-            _ = WikiViewer.Uwp.Services.Browser.WebView2HostBridge.IsAvailableAsync();
+            await WikiViewer.Uwp.Services.Browser.WebView2HostBridge.IsAvailableAsync();
         }
 
         protected override void OnBackgroundActivated(BackgroundActivatedEventArgs args)
@@ -178,15 +178,18 @@ namespace WikiViewer.Uwp
 
         private static void HandleProtocolUri(Uri uri)
         {
-            var decoder = new Windows.Foundation.WwwFormUrlDecoder(uri.Query.TrimStart('?'));
             string title = null;
             string wikiParam = null;
             string search = null;
-            foreach (var entry in decoder)
+            if (!string.IsNullOrEmpty(uri.Query))
             {
-                if (string.Equals(entry.Name, "title", StringComparison.OrdinalIgnoreCase)) title = entry.Value;
-                else if (string.Equals(entry.Name, "wiki", StringComparison.OrdinalIgnoreCase)) wikiParam = entry.Value;
-                else if (string.Equals(entry.Name, "query", StringComparison.OrdinalIgnoreCase)) search = entry.Value;
+                var decoder = new Windows.Foundation.WwwFormUrlDecoder(uri.Query.TrimStart('?'));
+                foreach (var entry in decoder)
+                {
+                    if (string.Equals(entry.Name, "title", StringComparison.OrdinalIgnoreCase)) title = entry.Value;
+                    else if (string.Equals(entry.Name, "wiki", StringComparison.OrdinalIgnoreCase)) wikiParam = entry.Value;
+                    else if (string.Equals(entry.Name, "query", StringComparison.OrdinalIgnoreCase)) search = entry.Value;
+                }
             }
 
             var wikis = WikiManager.GetWikis();

@@ -416,4 +416,30 @@ namespace wiki
         out.SetNamedValue(L"uri", JsonValue::CreateStringValue(uri));
         return out;
     }
+
+    JsonObject Store::Diagnostics() const
+    {
+        JsonObject out;
+        out.SetNamedValue(L"stateAvailable", JsonValue::CreateBooleanValue(!state.empty()));
+        if (state.empty()) return out;
+
+        constexpr wchar_t const* files[] = {
+            L"unhandled-error.log",
+            L"browser-diagnostic.log",
+            L"appearance-diagnostic.log",
+            L"appearance-materials.json",
+            L"article-load-metrics.json"
+        };
+        for (wchar_t const* name : files)
+        {
+            bool found = false;
+            std::string content = ReadUtf8(state / name, &found);
+            if (found)
+            {
+                if (content.size() > 8192) content = content.substr(content.size() - 8192);
+                out.SetNamedValue(name, JsonValue::CreateStringValue(to_hstring(content)));
+            }
+        }
+        return out;
+    }
 }

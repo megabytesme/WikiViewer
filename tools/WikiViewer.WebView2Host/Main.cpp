@@ -5,6 +5,7 @@
 
 #include <winrt/Windows.ApplicationModel.h>
 #include <winrt/Windows.ApplicationModel.AppService.h>
+#include <winrt/Windows.Data.Json.h>
 #include <winrt/Windows.Foundation.h>
 #include <winrt/Windows.Foundation.Collections.h>
 #include <winrt/Windows.Storage.h>
@@ -309,14 +310,41 @@ namespace
                     return;
                 }
 
-                it->second->webview->ExecuteScript(
-                    script.c_str(),
-                    Callback<ICoreWebView2ExecuteScriptCompletedHandler>(
-                        [req, deferral](HRESULT hr, LPCWSTR jsonResult) -> HRESULT
+                winrt::Windows::Data::Json::JsonObject params;
+                params.Insert(L"expression", winrt::Windows::Data::Json::JsonValue::CreateStringValue(script));
+                params.Insert(L"awaitPromise", winrt::Windows::Data::Json::JsonValue::CreateBooleanValue(true));
+                params.Insert(L"returnByValue", winrt::Windows::Data::Json::JsonValue::CreateBooleanValue(true));
+
+                it->second->webview->CallDevToolsProtocolMethod(
+                    L"Runtime.evaluate",
+                    params.Stringify().c_str(),
+                    Callback<ICoreWebView2CallDevToolsProtocolMethodCompletedHandler>(
+                        [req, deferral](HRESULT hr, LPCWSTR returnObjectAsJson) -> HRESULT
                         {
                             ValueSet reply;
-                            reply.Insert(L"ok", winrt::box_value(SUCCEEDED(hr)));
-                            reply.Insert(L"resultJson", winrt::box_value(winrt::hstring(jsonResult ? jsonResult : L"null")));
+                            winrt::hstring outJson = L"null";
+                            bool ok = SUCCEEDED(hr);
+                            if (ok && returnObjectAsJson)
+                            {
+                                winrt::Windows::Data::Json::JsonObject root;
+                                if (winrt::Windows::Data::Json::JsonObject::TryParse(returnObjectAsJson, root))
+                                {
+                                    if (root.HasKey(L"exceptionDetails"))
+                                    {
+                                        ok = false;
+                                    }
+                                    else if (root.HasKey(L"result"))
+                                    {
+                                        auto resObj = root.GetNamedObject(L"result");
+                                        if (resObj.HasKey(L"value"))
+                                        {
+                                            outJson = resObj.Lookup(L"value").Stringify();
+                                        }
+                                    }
+                                }
+                            }
+                            reply.Insert(L"ok", winrt::box_value(ok));
+                            reply.Insert(L"resultJson", winrt::box_value(outJson));
                             SendReply(req, deferral, reply);
                             return S_OK;
                         }).Get());
