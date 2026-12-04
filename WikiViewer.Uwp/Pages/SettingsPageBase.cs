@@ -202,7 +202,7 @@ namespace WikiViewer.Uwp.Pages
             ResolverPasswordControl.Password = "";
             if (ResolverVerifyHttpsToggle != null)
                 ResolverVerifyHttpsToggle.IsOn = configuration?.VerifyHttps ?? true;
-            ResolverStatusControl.Text = configuration != null ? "Resolver configured. Proxy is available across the app. Leave the password blank to keep it." : "Configure a resolver to enable Proxy. Credentials are stored in Windows Credential Locker.";
+            ResolverStatusControl.Text = configuration != null ? "WikiFlareResolver configured. Available across the app. Leave the password blank to keep it." : "Configure WikiFlareResolver to enable proxy access. Credentials are stored in Windows Credential Locker.";
         }
 
         private void RefreshProxyChoice()
@@ -226,13 +226,13 @@ namespace WikiViewer.Uwp.Pages
                 LoadResolverControls(); RefreshProxyChoice();
             }
             catch (ArgumentException ex) { ResolverStatusControl.Text = ex.Message; }
-            catch (Exception) { ResolverStatusControl.Text = "Windows could not save the resolver credentials. Your existing configuration has been kept."; }
+            catch (Exception) { ResolverStatusControl.Text = "Windows could not save the WikiFlareResolver credentials. Your existing configuration has been kept."; }
         }
 
         protected void RemoveResolverButton_Click(object sender, RoutedEventArgs e)
         {
             try { ResolverConfigurationService.Current.Clear(); LoadResolverControls(); RefreshProxyChoice(); }
-            catch (Exception) { ResolverStatusControl.Text = "Windows could not remove the resolver configuration. Try again."; }
+            catch (Exception) { ResolverStatusControl.Text = "Windows could not remove the WikiFlareResolver configuration. Try again."; }
         }
 
         protected async void ImportResolverButton_Click(object sender, RoutedEventArgs e)
@@ -251,9 +251,9 @@ namespace WikiViewer.Uwp.Pages
                 string url = (string)(resolver.GetValue("Url", StringComparison.OrdinalIgnoreCase) ?? resolver.GetValue("Endpoint", StringComparison.OrdinalIgnoreCase));
                 if (!string.IsNullOrWhiteSpace(url)) ResolverUrlControl.Text = url;
                 ResolverUsernameControl.Text = username; ResolverPasswordControl.Password = password;
-                ResolverStatusControl.Text = "Credentials imported. Check the resolver URL and select Save resolver to enable Proxy.";
+                ResolverStatusControl.Text = "Credentials imported. Check the WikiFlareResolver URL and select Save WikiFlareResolver to enable it.";
             }
-            catch (Exception) { ResolverStatusControl.Text = "The resolver credentials could not be imported. Check the JSON file and try again."; }
+            catch (Exception) { ResolverStatusControl.Text = "The WikiFlareResolver credentials could not be imported. Check the JSON file and try again."; }
         }
 
         protected void ViewerModeComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)

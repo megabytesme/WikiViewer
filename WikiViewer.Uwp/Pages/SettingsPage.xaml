@@ -134,14 +134,15 @@
                 <Border Tag="Connection &amp; Proxy|False" appearance:AppearanceSurface.ResourceKey="CardBackgroundFillColorDefaultBrush" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="{ThemeResource CardCornerRadius}" Padding="16">
                     <layout:SpacedPanel Spacing="12">
                         <TextBlock Text="Connection &amp; Proxy" Style="{ThemeResource SubtitleTextBlockStyle}"/>
-                        <TextBox x:Name="ResolverUrl" Header="Resolver URL" PlaceholderText="https://your-resolver.example"/>
-                        <TextBox x:Name="ResolverUsername" Header="Resolver username"/>
-                        <PasswordBox x:Name="ResolverPassword" Header="Resolver password" PasswordRevealMode="Hidden"/>
+                        <TextBox x:Name="ResolverUrl" Header="WikiFlareResolver URL" PlaceholderText="https://your-wikiflareresolver.example"/>
+                        <TextBox x:Name="ResolverUsername" Header="WikiFlareResolver username"/>
+                        <PasswordBox x:Name="ResolverPassword" Header="WikiFlareResolver password" PasswordRevealMode="Hidden"/>
                         <ToggleSwitch x:Name="ResolverVerifyHttpsToggle" Header="Require HTTPS and verify certificates" IsOn="True"/>
-                        <TextBlock Text="Proxy sends wiki requests through your chosen resolver. The password is saved in Windows Credential Locker." TextWrapping="Wrap" Opacity="0.7"/>
+                        <TextBlock Text="WikiFlareResolver proxies wiki requests to handle Cloudflare protection. The password is saved in Windows Credential Locker." TextWrapping="Wrap" Opacity="0.7"/>
+                        <HyperlinkButton Content="WikiFlareResolver on GitHub" NavigateUri="https://github.com/megabytesme/WikiFlareResolver"/>
                         <layout:SpacedPanel Orientation="Horizontal" Spacing="12">
-                            <Button x:Name="SaveResolverButton" Content="Save resolver" Click="SaveResolverButton_Click"/>
-                            <Button x:Name="RemoveResolverButton" Content="Remove resolver" Click="RemoveResolverButton_Click"/>
+                            <Button x:Name="SaveResolverButton" Content="Save WikiFlareResolver" Click="SaveResolverButton_Click"/>
+                            <Button x:Name="RemoveResolverButton" Content="Remove WikiFlareResolver" Click="RemoveResolverButton_Click"/>
                         </layout:SpacedPanel>
                         <Button x:Name="ImportResolverButton" Content="Import credentials from JSON…" Click="ImportResolverButton_Click"/>
                         <TextBlock x:Name="ResolverStatus" TextWrapping="Wrap"/>
