@@ -9,12 +9,18 @@ using WikiViewer.Core.Managers;
 using WikiViewer.Core.Models;
 using WikiViewer.Core.Services;
 using WikiViewer.Uwp.Services;
+using Windows.ApplicationModel;
 using Windows.Storage;
 using Windows.Storage.Pickers;
+using Windows.System;
+using Windows.System.Profile;
 using Newtonsoft.Json.Linq;
+using Windows.UI.Text;
 using Windows.UI.Xaml;
+using Windows.UI.Xaml.Automation;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Documents;
+using Windows.UI.Xaml.Media.Imaging;
 
 namespace WikiViewer.Uwp.Pages
 {
@@ -393,107 +399,145 @@ namespace WikiViewer.Uwp.Pages
             button.IsEnabled = true;
         }
 
+        private bool _aboutOpen;
+
         protected async void AboutButton_Click(object sender, RoutedEventArgs e)
         {
-            var reviewButton = new Button
-            {
-                Content = "Rate and Review This App",
-                HorizontalAlignment = HorizontalAlignment.Stretch,
-                Margin = new Thickness(0, 8, 0, 0)
-            };
-            reviewButton.Click += ReviewButton_Click;
+            if (_aboutOpen) return;
+            var package = Package.Current.Id;
+            var version = package.Version;
+            string architecture = package.Architecture == ProcessorArchitecture.Arm ? "ARM32" :
+                package.Architecture == ProcessorArchitecture.Arm64 ? "ARM64" :
+                package.Architecture.ToString().ToLowerInvariant();
 
-            var scrollContent = new ScrollViewer()
+            string deviceFamily = AnalyticsInfo.VersionInfo.DeviceFamily;
+            string platform = deviceFamily == "Windows.Desktop" ? "Windows desktop" : deviceFamily.Replace("Windows.", "Windows ");
+
+            var heading = new Grid { Margin = new Thickness(0, 0, 0, 12) };
+            heading.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            heading.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            heading.Children.Add(new Image
             {
-                Content = new TextBlock()
+                Source = new BitmapImage(new Uri("ms-appx:///Assets/Square44x44Logo.altform-unplated_targetsize-256.png")),
+                Width = 44,
+                Height = 44,
+                VerticalAlignment = VerticalAlignment.Center
+            });
+            var details = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
+            details.Children.Add(new TextBlock
+            {
+                Text = "WikiViewer",
+                FontSize = 18,
+                FontWeight = FontWeights.SemiBold,
+                TextWrapping = TextWrapping.Wrap
+            });
+            details.Children.Add(new TextBlock
+            {
+                Text = $"Version {version.Major}.{version.Minor}.{version.Build}.{version.Revision} · {architecture} · {platform}",
+                TextWrapping = TextWrapping.Wrap
+            });
+            Grid.SetColumn(details, 1);
+            heading.Children.Add(details);
+
+            var content = new StackPanel();
+            content.Children.Add(heading);
+            content.Children.Add(new TextBlock
+            {
+                Text = "A UWP client for browsing MediaWiki-based wikis without your web browser, online and offline (after caching).",
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 0, 0, 12)
+            });
+            content.Children.Add(new TextBlock { Text = "Copyright © 2026 MegaBytesMe", Margin = new Thickness(0, 0, 0, 12) });
+
+            const string project = "https://github.com/megabytesme/WikiViewer";
+            content.Children.Add(new TextBlock
+            {
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 0, 0, 12),
+                Inlines =
                 {
-                    Inlines =
-                        {
-                            new Run() { Text = "WikiViewer" },
-                            new LineBreak(),
-                            new Run() { Text = $"Version {GetAppVersion()} ({GetAppName()})" },
-                            new LineBreak(),
-                            new Run() { Text = "Copyright © 2025 MegaBytesMe" },
-                            new LineBreak(),
-                            new LineBreak(),
-                            new Run() { Text = "Source code available on " },
-                            new Hyperlink()
-                            {
-                                NavigateUri = new Uri("https://github.com/megabytesme/WikiViewer"),
-                                Inlines = { new Run() { Text = "GitHub" } },
-                            },
-                            new LineBreak(),
-                            new Run() { Text = "Anything wrong? Let me know: " },
-                            new Hyperlink()
-                            {
-                                NavigateUri = new Uri(
-                                    "https://github.com/megabytesme/WikiViewer/issues"
-                                ),
-                                Inlines = { new Run() { Text = "Support" } },
-                            },
-                            new LineBreak(),
-                            new Run() { Text = "Privacy Policy: " },
-                            new Hyperlink()
-                            {
-                                NavigateUri = new Uri(
-                                    "https://github.com/megabytesme/WikiViewer/blob/master/PRIVACYPOLICY.md"
-                                ),
-                                Inlines = { new Run() { Text = "Privacy Policy" } },
-                            },
-                            new LineBreak(),
-                            new LineBreak(),
-                            new Run() { Text = "Like what you see? View my " },
-                            new Hyperlink()
-                            {
-                                NavigateUri = new Uri("https://github.com/megabytesme"),
-                                Inlines = { new Run() { Text = "GitHub" } },
-                            },
-                            new Run() { Text = " and maybe my " },
-                            new Hyperlink()
-                            {
-                                NavigateUri = new Uri(
-                                    "https://apps.microsoft.com/search?query=megabytesme"
-                                ),
-                                Inlines = { new Run() { Text = "Other Apps," } },
-                            },
-                            new Run()
-                            {
-                                Text = " or consider buying me a coffee (supporting me) on ",
-                            },
-                            new Hyperlink()
-                            {
-                                NavigateUri = new Uri("https://ko-fi.com/megabytesme"),
-                                Inlines = { new Run() { Text = "Ko-fi! :-)" } },
-                            },
-                            new LineBreak(),
-                            new LineBreak(),
-                            new Run()
-                            {
-                                Text =
-                                    "WikiViewer is a client for browsing MediaWiki-based wikis without your web browser, online and offline (after caching).",
-                            },
-                        },
-                    TextWrapping = TextWrapping.Wrap,
-                },
-            };
-
-            var dialogContent = new StackPanel();
-            dialogContent.Children.Add(scrollContent);
-            dialogContent.Children.Add(reviewButton);
+                    new Run { Text = "Source code available on " },
+                    AboutLink("GitHub", project),
+                    new LineBreak(),
+                    new Run { Text = "Anything wrong? Let me know: " },
+                    AboutLink("Support", project + "/issues"),
+                    new LineBreak(),
+                    new Run { Text = "Privacy Policy: " },
+                    AboutLink("Privacy Policy", project + "/blob/HEAD/PRIVACYPOLICY.md")
+                }
+            });
+            content.Children.Add(new TextBlock
+            {
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 0, 0, 12),
+                Inlines =
+                {
+                    new Run { Text = "Like what you see? View my " },
+                    AboutLink("GitHub", "https://github.com/megabytesme"),
+                    new Run { Text = " and maybe my " },
+                    AboutLink("Other Apps,", "https://apps.microsoft.com/search/publisher?name=MegaBytesMe"),
+                    new Run { Text = " or consider buying me a coffee (supporting me) on " },
+                    AboutLink("Ko-fi! :-)", "https://ko-fi.com/megabytesme")
+                }
+            });
 
             var dialog = new ContentDialog
             {
                 Title = "About WikiViewer",
-                Content = dialogContent,
-                PrimaryButtonText = "OK"
+                Content = new ScrollViewer { Content = content, HorizontalScrollMode = ScrollMode.Disabled },
+                PrimaryButtonText = "Close"
             };
+            TipService.ApplyThemeIfSupported(dialog, this);
 
-            var result = await dialog.ShowAsync();
+            Func<Task> selected = null;
+            AddAboutAction(content, "Rate and Review This App", Symbol.Favorite, () =>
+            {
+                selected = async () =>
+                {
+                    if (!await ReviewRequestService.RequestReviewAsync())
+                    {
+                        await TipService.ShowNoticeAsync(
+                            this,
+                            "Microsoft Store unavailable",
+                            "Open the Store to rate and review WikiViewer."
+                        );
+                    }
+                };
+                dialog.Hide();
+            });
+            AddAboutAction(content, "Leave a Tip", Symbol.Shop, () =>
+            {
+                selected = () => TipService.ShowTipsAsync(this);
+                dialog.Hide();
+            });
+
+            _aboutOpen = true;
+            try { await dialog.ShowAsync(); }
+            finally { _aboutOpen = false; }
+            if (selected != null) await selected();
         }
 
-        private void ReviewButton_Click(object sender, RoutedEventArgs e)
+        private static void AddAboutAction(Panel content, string label, Symbol symbol, Action selected)
         {
-            ReviewRequestService.RequestReview();
+            var row = new StackPanel { Orientation = Orientation.Horizontal };
+            row.Children.Add(new SymbolIcon(symbol) { Margin = new Thickness(0, 0, 8, 0) });
+            row.Children.Add(new TextBlock { Text = label });
+            var button = new Button
+            {
+                Content = row,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                Margin = new Thickness(0, 0, 0, 8)
+            };
+            AutomationProperties.SetName(button, label);
+            button.Click += (sender, args) => selected();
+            content.Children.Add(button);
+        }
+
+        private static Hyperlink AboutLink(string label, string address)
+        {
+            var link = new Hyperlink { NavigateUri = new Uri(address) };
+            link.Inlines.Add(new Run { Text = label });
+            return link;
         }
 
         protected async void DisclaimerButton_Click(object sender, RoutedEventArgs e)
