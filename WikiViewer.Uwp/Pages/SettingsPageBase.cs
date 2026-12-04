@@ -118,6 +118,26 @@ namespace WikiViewer.Uwp.Pages
             this.Loaded += OnLoaded;
             this.Loaded += OnSettingsLoaded;
             this.Unloaded += OnUnloaded;
+            this.SizeChanged += OnSettingsSizeChanged;
+        }
+
+        private void OnSettingsSizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            UpdateResponsiveSettingsLayout(e.NewSize.Width);
+        }
+
+        private void UpdateResponsiveSettingsLayout(double width)
+        {
+            bool narrow = width > 0 && width < 520;
+            var orientation = narrow ? Orientation.Vertical : Orientation.Horizontal;
+            if (FindName("CssThemeButtonsPanel") is WikiViewer.Uwp.Controls.SpacedPanel cssPanel)
+                cssPanel.Orientation = orientation;
+            if (FindName("ResolverButtonsPanel") is WikiViewer.Uwp.Controls.SpacedPanel resolverPanel)
+                resolverPanel.Orientation = orientation;
+            if (FindName("AboutButtonsPanel") is WikiViewer.Uwp.Controls.SpacedPanel aboutPanel)
+                aboutPanel.Orientation = orientation;
+            if (FindName("SettingsCardsPanel") is FrameworkElement cards)
+                cards.Margin = new Thickness(narrow ? 12 : 24);
         }
 
         private async void OnLoaded(object sender, RoutedEventArgs e)
@@ -137,6 +157,7 @@ namespace WikiViewer.Uwp.Pages
             ((ToggleSwitch)FindName("NativeArticleThemeToggle")).IsOn = AppSettings.ThemeNativeArticles;
             UpdateAppearanceRestartNote();
             ApplyWindows11Expanders();
+            UpdateResponsiveSettingsLayout(this.ActualWidth);
             _appearanceReady = true;
             PopulateConcurrencyComboBox();
             PopulateDefaultConnectionMethodComboBox();

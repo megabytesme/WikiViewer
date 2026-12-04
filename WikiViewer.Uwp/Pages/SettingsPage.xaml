@@ -103,7 +103,7 @@
                         <TextBlock Text="Customize the CSS used in WebView mode. After editing, use the refresh button on an article page to see your changes."
                                    TextWrapping="Wrap"
                                    Opacity="0.7"/>
-                        <layout:SpacedPanel Orientation="Horizontal"
+                        <layout:SpacedPanel x:Name="CssThemeButtonsPanel" Orientation="Horizontal"
                                     HorizontalAlignment="Left"
                                     Spacing="12">
                             <Button Content="Edit Custom Theme (CSS)" Click="EditThemeButton_Click"/>
@@ -140,7 +140,7 @@
                         <ToggleSwitch x:Name="ResolverVerifyHttpsToggle" Header="Require HTTPS and verify certificates" IsOn="True"/>
                         <TextBlock Text="WikiFlareResolver proxies wiki requests to handle Cloudflare protection. The password is saved in Windows Credential Locker." TextWrapping="Wrap" Opacity="0.7"/>
                         <HyperlinkButton Content="WikiFlareResolver on GitHub" NavigateUri="https://github.com/megabytesme/WikiFlareResolver"/>
-                        <layout:SpacedPanel Orientation="Horizontal" Spacing="12">
+                        <layout:SpacedPanel x:Name="ResolverButtonsPanel" Orientation="Horizontal" Spacing="12">
                             <Button x:Name="SaveResolverButton" Content="Save WikiFlareResolver" Click="SaveResolverButton_Click"/>
                             <Button x:Name="RemoveResolverButton" Content="Remove WikiFlareResolver" Click="RemoveResolverButton_Click"/>
                         </layout:SpacedPanel>
@@ -174,7 +174,7 @@
                 <Border Tag="About|True" appearance:AppearanceSurface.ResourceKey="CardBackgroundFillColorDefaultBrush" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="{ThemeResource CardCornerRadius}" Padding="16">
                     <layout:SpacedPanel Spacing="12">
                         <TextBlock Text="About" Style="{ThemeResource SubtitleTextBlockStyle}"/>
-                        <layout:SpacedPanel Orientation="Horizontal" HorizontalAlignment="Left" Spacing="12">
+                        <layout:SpacedPanel x:Name="AboutButtonsPanel" Orientation="Horizontal" HorizontalAlignment="Left" Spacing="12">
                             <Button Content="About This App" Click="AboutButton_Click"/>
                             <Button Content="Disclaimer" Click="DisclaimerButton_Click"/>
                         </layout:SpacedPanel>

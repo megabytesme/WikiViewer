@@ -32,7 +32,7 @@
             </Grid.ColumnDefinitions>
             <TextBlock Text="WikiViewer" VerticalAlignment="Center" HorizontalAlignment="Left" Margin="16,0,0,0" Grid.Column="1" Style="{StaticResource CaptionTextBlockStyle}"/>
         </Grid>
-        <muxc:NavigationView Grid.Row="1" x:Name="NavView" PaneDisplayMode="LeftCompact" IsSettingsVisible="True" IsBackButtonVisible="Collapsed" IsBackEnabled="False" ItemInvoked="NavView_ItemInvoked" Loaded="NavView_Loaded" BackRequested="NavView_BackRequested" IsTitleBarAutoPaddingEnabled="True">
+        <muxc:NavigationView Grid.Row="1" x:Name="NavView" PaneDisplayMode="LeftCompact" AlwaysShowHeader="False" IsSettingsVisible="True" IsBackButtonVisible="Collapsed" IsBackEnabled="False" ItemInvoked="NavView_ItemInvoked" Loaded="NavView_Loaded" BackRequested="NavView_BackRequested" IsTitleBarAutoPaddingEnabled="True">
 
             <muxc:NavigationView.AutoSuggestBox>
                 <AutoSuggestBox x:Name="NavSearchBox" QueryIcon="Find" PlaceholderText="Search..." 
