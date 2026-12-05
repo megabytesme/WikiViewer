@@ -22,7 +22,7 @@ namespace WikiViewer.Uwp.Services
         {
             if (_initialized) return;
             _initialized = true;
-            WikiManager.WikisChanged += (s, e) => _ = RefreshAsync();
+            WikiManager.WikisChanged += () => RefreshAsync();
             FavouritesService.FavouritesChanged += (s, e) => _ = RefreshAsync();
             AuthenticationService.AuthenticationStateChanged += (s, e) => _ = RefreshAsync();
             _ = RefreshAsync();
