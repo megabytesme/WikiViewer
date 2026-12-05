@@ -7,10 +7,10 @@
             <SolidColorBrush x:Key="CardBackgroundFillColorSecondaryBrush" Color="#F2F2F2"/>
         </ResourceDictionary>
         <ResourceDictionary x:Key="Dark">
-            <SolidColorBrush x:Key="AppBackgroundBrush" Color="#202020"/>
-            <SolidColorBrush x:Key="PageTitleBarAcrylicBrush" Color="#202020"/>
-            <SolidColorBrush x:Key="CardBackgroundFillColorDefaultBrush" Color="#282828"/>
-            <SolidColorBrush x:Key="CardBackgroundFillColorSecondaryBrush" Color="#202020"/>
+            <SolidColorBrush x:Key="AppBackgroundBrush" Color="#000000"/>
+            <SolidColorBrush x:Key="PageTitleBarAcrylicBrush" Color="#1F1F1F"/>
+            <SolidColorBrush x:Key="CardBackgroundFillColorDefaultBrush" Color="#171717"/>
+            <SolidColorBrush x:Key="CardBackgroundFillColorSecondaryBrush" Color="#1F1F1F"/>
         </ResourceDictionary>
         <ResourceDictionary x:Key="HighContrast">
             <SolidColorBrush x:Key="AppBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}"/>
