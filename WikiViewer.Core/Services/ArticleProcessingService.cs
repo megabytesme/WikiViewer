@@ -260,7 +260,7 @@ namespace WikiViewer.Core.Services
             }
         }
 
-        private static async Task<string> GetRandomPageTitleAsync(
+        public static async Task<string> GetRandomPageTitleAsync(
             IApiWorker worker,
             WikiInstance wiki
         )

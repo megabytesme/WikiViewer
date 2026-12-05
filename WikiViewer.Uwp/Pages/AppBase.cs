@@ -112,6 +112,7 @@ namespace WikiViewer.Uwp
             await AccountManager.InitializeAsync();
             await FavouritesService.InitializeAsync();
             await MediaCacheService.InitializeAsync();
+            LiveTileService.Initialize();
             await WikiViewer.Uwp.Services.Browser.WebView2HostBridge.IsAvailableAsync();
         }
 

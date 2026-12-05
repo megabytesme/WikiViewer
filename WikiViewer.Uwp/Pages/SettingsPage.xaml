@@ -95,6 +95,17 @@
                     </layout:SpacedPanel>
                 </Border>
 
+                <Border Tag="Live Tiles|True" appearance:AppearanceSurface.ResourceKey="CardBackgroundFillColorDefaultBrush" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="{ThemeResource CardCornerRadius}" Padding="16">
+                    <layout:SpacedPanel Spacing="8">
+                        <TextBlock Text="Live Tiles" Style="{ThemeResource SubtitleTextBlockStyle}"/>
+                        <ToggleSwitch x:Name="LiveTilesEnabledToggle" Header="Enable Live Tiles" Toggled="LiveTilesEnabledToggle_Toggled"/>
+                        <ToggleSwitch x:Name="LiveTileShowWikisToggle" Header="Show configured wikis" Toggled="LiveTileOptionToggle_Toggled"/>
+                        <ToggleSwitch x:Name="LiveTileShowAccountsToggle" Header="Show account usernames" Toggled="LiveTileOptionToggle_Toggled"/>
+                        <ToggleSwitch x:Name="LiveTileShowFavouritesToggle" Header="Show favourites" Toggled="LiveTileOptionToggle_Toggled"/>
+                        <ToggleSwitch x:Name="LiveTileShowRandomToggle" Header="Show random articles" Toggled="LiveTileOptionToggle_Toggled"/>
+                    </layout:SpacedPanel>
+                </Border>
+
                 <TextBlock Text="Advanced" Style="{ThemeResource SubtitleTextBlockStyle}" Margin="0,8,0,0"/>
 
                 <Border Tag="Custom CSS Theme|False" appearance:AppearanceSurface.ResourceKey="CardBackgroundFillColorDefaultBrush" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="{ThemeResource CardCornerRadius}" Padding="16">

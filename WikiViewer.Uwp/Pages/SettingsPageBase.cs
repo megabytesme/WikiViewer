@@ -191,6 +191,7 @@ namespace WikiViewer.Uwp.Pages
                 .FirstOrDefault(i => string.Equals(i.Tag as string, savedViewerMode.ToString(), StringComparison.Ordinal));
             if (viewerModeMatch != null) ViewerModeComboBoxControl.SelectedItem = viewerModeMatch;
             ShowCssRefreshButtonToggleControl.IsOn = AppSettings.ShowCssRefreshButton;
+            LoadLiveTileControls();
 
             LoadWikis();
             WikiListViewControl.ItemsSource = Wikis;
@@ -290,6 +291,52 @@ namespace WikiViewer.Uwp.Pages
         {
             var toggle = sender as ToggleSwitch;
             AppSettings.ShowCssRefreshButton = toggle.IsOn;
+        }
+
+        private void LoadLiveTileControls()
+        {
+            if (FindName("LiveTilesEnabledToggle") is ToggleSwitch enabledToggle)
+                enabledToggle.IsOn = AppSettings.LiveTilesEnabled;
+            if (FindName("LiveTileShowWikisToggle") is ToggleSwitch wikisToggle)
+                wikisToggle.IsOn = AppSettings.LiveTileShowWikis;
+            if (FindName("LiveTileShowAccountsToggle") is ToggleSwitch accountsToggle)
+                accountsToggle.IsOn = AppSettings.LiveTileShowAccounts;
+            if (FindName("LiveTileShowFavouritesToggle") is ToggleSwitch favsToggle)
+                favsToggle.IsOn = AppSettings.LiveTileShowFavourites;
+            if (FindName("LiveTileShowRandomToggle") is ToggleSwitch randomToggle)
+                randomToggle.IsOn = AppSettings.LiveTileShowRandomArticles;
+            UpdateLiveTileSubToggles(AppSettings.LiveTilesEnabled);
+        }
+
+        private void UpdateLiveTileSubToggles(bool enabled)
+        {
+            if (FindName("LiveTileShowWikisToggle") is ToggleSwitch wikisToggle) wikisToggle.IsEnabled = enabled;
+            if (FindName("LiveTileShowAccountsToggle") is ToggleSwitch accountsToggle) accountsToggle.IsEnabled = enabled;
+            if (FindName("LiveTileShowFavouritesToggle") is ToggleSwitch favsToggle) favsToggle.IsEnabled = enabled;
+            if (FindName("LiveTileShowRandomToggle") is ToggleSwitch randomToggle) randomToggle.IsEnabled = enabled;
+        }
+
+        protected void LiveTilesEnabledToggle_Toggled(object sender, RoutedEventArgs e)
+        {
+            if (!_appearanceReady) return;
+            bool isOn = ((ToggleSwitch)sender).IsOn;
+            AppSettings.LiveTilesEnabled = isOn;
+            UpdateLiveTileSubToggles(isOn);
+            _ = LiveTileService.RefreshAsync();
+        }
+
+        protected void LiveTileOptionToggle_Toggled(object sender, RoutedEventArgs e)
+        {
+            if (!_appearanceReady) return;
+            if (FindName("LiveTileShowWikisToggle") is ToggleSwitch wikisToggle)
+                AppSettings.LiveTileShowWikis = wikisToggle.IsOn;
+            if (FindName("LiveTileShowAccountsToggle") is ToggleSwitch accountsToggle)
+                AppSettings.LiveTileShowAccounts = accountsToggle.IsOn;
+            if (FindName("LiveTileShowFavouritesToggle") is ToggleSwitch favsToggle)
+                AppSettings.LiveTileShowFavourites = favsToggle.IsOn;
+            if (FindName("LiveTileShowRandomToggle") is ToggleSwitch randomToggle)
+                AppSettings.LiveTileShowRandomArticles = randomToggle.IsOn;
+            _ = LiveTileService.RefreshAsync();
         }
 
         private void PopulateConcurrencyComboBox()

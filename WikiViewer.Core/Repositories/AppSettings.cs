@@ -55,6 +55,41 @@ namespace WikiViewer.Core
         private const string ViewerModeKey = "ViewerMode";
 
         private const string DefaultMainPageName = "Main Page";
+        private const string LiveTilesEnabledKey = "LiveTilesEnabled";
+        private const string LiveTileShowWikisKey = "LiveTileShowWikis";
+        private const string LiveTileShowAccountsKey = "LiveTileShowAccounts";
+        private const string LiveTileShowFavouritesKey = "LiveTileShowFavourites";
+        private const string LiveTileShowRandomKey = "LiveTileShowRandomArticles";
+
+        public static bool LiveTilesEnabled
+        {
+            get => SettingsProvider.GetValue(LiveTilesEnabledKey, true);
+            set => SettingsProvider.SetValue(LiveTilesEnabledKey, value);
+        }
+
+        public static bool LiveTileShowWikis
+        {
+            get => SettingsProvider.GetValue(LiveTileShowWikisKey, true);
+            set => SettingsProvider.SetValue(LiveTileShowWikisKey, value);
+        }
+
+        public static bool LiveTileShowAccounts
+        {
+            get => SettingsProvider.GetValue(LiveTileShowAccountsKey, true);
+            set => SettingsProvider.SetValue(LiveTileShowAccountsKey, value);
+        }
+
+        public static bool LiveTileShowFavourites
+        {
+            get => SettingsProvider.GetValue(LiveTileShowFavouritesKey, true);
+            set => SettingsProvider.SetValue(LiveTileShowFavouritesKey, value);
+        }
+
+        public static bool LiveTileShowRandomArticles
+        {
+            get => SettingsProvider.GetValue(LiveTileShowRandomKey, true);
+            set => SettingsProvider.SetValue(LiveTileShowRandomKey, value);
+        }
 
         public static bool IsCachingEnabled
         {
